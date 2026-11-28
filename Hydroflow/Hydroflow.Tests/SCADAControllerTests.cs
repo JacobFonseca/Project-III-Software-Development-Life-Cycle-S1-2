@@ -30,14 +30,11 @@ namespace Hydroflow.Tests
         public void UnknownDevice_ReturnsNull()
         {
             MessageBus bus = new MessageBus();
+            var controller = new HydroFlow.Controller.SCADAController(bus);
 
-            HydroFlow.Controller.SCADAController controller =
-                new HydroFlow.Controller.SCADAController(bus);
-
-            var result = controller.GetLatest("Unknown");
-
-            Assert.IsNull(result);
+            Assert.IsNull(controller.GetLatest("Sensor1"));
         }
+
 
         [TestMethod]
         public void PublishedPacket_IsSaved()
@@ -281,6 +278,26 @@ namespace Hydroflow.Tests
             Assert.AreEqual("PH-01", alarms[1].DeviceId);
         }
 
-        
+        [TestMethod]
+        public void ReadingIsLoggedBeforeTheAlarmItCauses()
+        {
+            // Same order as App.OnStartup: logger first, then the controller.
+            MessageBus bus = new MessageBus();
+            FakeLogger logger = new FakeLogger();
+            bus.Subscribe(logger.Log);
+            var controller = new HydroFlow.Controller.SCADAController(bus);
+
+            bus.Publish(new TelemetryPacket(
+                "WL-01", "Sensor", 25.0, "%",
+                DateTime.UtcNow, DeviceStatus.Normal));
+
+            CollectionAssert.AreEqual(
+                new[] { "Sensor", "Alarm" },
+                logger.LoggedPackets.Select(p => p.Type).ToArray());
+        }
+
+
+
+
     }
 }
