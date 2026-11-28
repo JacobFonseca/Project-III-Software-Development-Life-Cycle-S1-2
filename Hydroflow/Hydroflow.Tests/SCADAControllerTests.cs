@@ -1,23 +1,20 @@
 ﻿using HydroFlow.Core;
+using HydroFlow.Devices;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
+
+
 namespace Hydroflow.Tests
 {
     [TestClass]
     public class SCADAControllerTests
     {
-        private class FakeSource : IDataSource
-        {
-            public double ReadNext()
-            {
-                return 1;
-            }
-        }
 
+        // Fake logging service used for testing.
         private class FakeLogger : ITelemetryLogger
         {
             public List<TelemetryPacket> LoggedPackets { get; } = new();
@@ -33,14 +30,11 @@ namespace Hydroflow.Tests
         public void UnknownDevice_ReturnsNull()
         {
             MessageBus bus = new MessageBus();
+            var controller = new HydroFlow.Controller.SCADAController(bus);
 
-            HydroFlow.Controller.SCADAController controller =
-                new HydroFlow.Controller.SCADAController(bus);
-
-            var result = controller.GetLatest("Unknown");
-
-            Assert.IsNull(result);
+            Assert.IsNull(controller.GetLatest("Sensor1"));
         }
+
 
         [TestMethod]
         public void PublishedPacket_IsSaved()
@@ -88,45 +82,71 @@ namespace Hydroflow.Tests
             Assert.AreEqual(newPacket, controller.GetLatest("Sensor1"));
         }
 
-        // US-6 test for automatic water refill
-
         [TestMethod]
-        public void US6_NormalWaterLevel_ValveRemainsClosed()
+        public void Warning_IsLogged()
         {
             // Arrange
             MessageBus bus = new MessageBus();
-            CommandInvoker invoker = new CommandInvoker(bus);
 
-            WaterSolenoidValve valve = new WaterSolenoidValve(
-                "VLV-01", "Water Valve", new FakeSource(), bus);
+            var controller =
+                new HydroFlow.Controller.SCADAController(bus);
 
-            var controller = new HydroFlow.Controller.SCADAController(
-                bus, invoker, valve);
+            FakeLogger logger = new FakeLogger();
+
+            bus.Subscribe(logger.Log);
+
+            var packet = new TelemetryPacket(
+                "WL-01",
+                "Sensor",
+                35.0,
+                "%",
+                DateTime.UtcNow,
+                DeviceStatus.Normal
+            );
 
             // Act
-            bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 82.0, "%",
-                DateTime.UtcNow, DeviceStatus.Normal));
+            bus.Publish(packet);
 
             // Assert
-            Assert.IsFalse(valve.IsOn);
-            Assert.AreEqual(0, invoker.History.Count);
-            Assert.AreEqual(DeviceStatus.Normal,
-                controller.GetLatest("WL-01")!.Status);
+            var alarm = logger.LoggedPackets.Single(
+                p => p.Type == "Alarm");
+
+            Assert.AreEqual(DeviceStatus.Warning, alarm.Status);
+            Assert.AreEqual("WARNING: Water Level LOW", alarm.Message);
         }
 
         [TestMethod]
-        public void US6_LowWaterLevel_AlarmPublished()
+        public void Alarm_IsLogged()
         {
             // Arrange
             MessageBus bus = new MessageBus();
-            CommandInvoker invoker = new CommandInvoker(bus);
+            var controller = new HydroFlow.Controller.SCADAController(bus);
 
-            WaterSolenoidValve valve = new WaterSolenoidValve(
-                "VLV-01", "Water Valve", new FakeSource(), bus);
+            FakeLogger logger = new FakeLogger();
+            bus.Subscribe(logger.Log);
 
-            var controller = new HydroFlow.Controller.SCADAController(
-                bus, invoker, valve);
+            var packet = new TelemetryPacket(
+                "WL-01", "Sensor", 25.0, "%",
+                DateTime.UtcNow, DeviceStatus.Normal
+            );
+
+            // Act
+            bus.Publish(packet);
+
+            // Assert
+            var alarm = logger.LoggedPackets.Single(
+                p => p.Type == "Alarm");
+
+            Assert.AreEqual(DeviceStatus.Alarm, alarm.Status);
+            Assert.AreEqual("ALARM: Water Level LOW", alarm.Message);
+        }
+
+        [TestMethod]
+        public void RecoveryToNormal_IsLogged()
+        {
+            // Arrange
+            MessageBus bus = new MessageBus();
+            var controller = new HydroFlow.Controller.SCADAController(bus);
 
             FakeLogger logger = new FakeLogger();
             bus.Subscribe(logger.Log);
@@ -136,56 +156,29 @@ namespace Hydroflow.Tests
                 "WL-01", "Sensor", 25.0, "%",
                 DateTime.UtcNow, DeviceStatus.Normal));
 
-            // Assert
-            var alarm = logger.LoggedPackets.Single(
-                p => p.Type == "Alarm");
-
-            Assert.AreEqual("WL-01", alarm.DeviceId);
-            Assert.AreEqual(25.0, alarm.Value);
-            Assert.AreEqual(DeviceStatus.Alarm, alarm.Status);
-            Assert.AreEqual("ALARM: Water Level LOW", alarm.Message);
-        }
-
-        [TestMethod]
-        public void US6_LowWaterLevel_ValveOpens()
-        {
-            // Arrange
-            MessageBus bus = new MessageBus();
-            CommandInvoker invoker = new CommandInvoker(bus);
-
-            WaterSolenoidValve valve = new WaterSolenoidValve(
-                "VLV-01", "Water Valve", new FakeSource(), bus);
-
-            var controller = new HydroFlow.Controller.SCADAController(
-                bus, invoker, valve);
-
-            // Act
             bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 82.0, "%",
-                DateTime.UtcNow, DeviceStatus.Normal));
-
-            bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 25.0, "%",
+                "WL-01", "Sensor", 50.0, "%",
                 DateTime.UtcNow, DeviceStatus.Normal));
 
             // Assert
-            Assert.IsTrue(valve.IsOn);
-            Assert.AreEqual(1.0, valve.Setting);
-            Assert.AreEqual(1, invoker.History.Count);
+            var alarms = logger.LoggedPackets
+                .Where(p => p.Type == "Alarm").ToList();
+
+            Assert.AreEqual(2, alarms.Count);
+            Assert.AreEqual(DeviceStatus.Alarm, alarms[0].Status);
+            Assert.AreEqual(DeviceStatus.Normal, alarms[1].Status);
+            Assert.AreEqual("NORMAL: Water Level", alarms[1].Message);
         }
 
         [TestMethod]
-        public void US6_RepeatedLowReadings_NoDuplicateCommands()
+        public void UnchangedStatus_NoDuplicateAlarmLog()
         {
             // Arrange
             MessageBus bus = new MessageBus();
-            CommandInvoker invoker = new CommandInvoker(bus);
+            var controller = new HydroFlow.Controller.SCADAController(bus);
 
-            WaterSolenoidValve valve = new WaterSolenoidValve(
-                "VLV-01", "Water Valve", new FakeSource(), bus);
-
-            var controller = new HydroFlow.Controller.SCADAController(
-                bus, invoker, valve);
+            FakeLogger logger = new FakeLogger();
+            bus.Subscribe(logger.Log);
 
             // Act
             bus.Publish(new TelemetryPacket(
@@ -201,122 +194,71 @@ namespace Hydroflow.Tests
                 DateTime.UtcNow, DeviceStatus.Normal));
 
             // Assert
-            Assert.IsTrue(valve.IsOn);
-            Assert.AreEqual(1, invoker.History.Count);
+            var alarms = logger.LoggedPackets
+                .Where(p => p.Type == "Alarm").ToList();
+
+            Assert.AreEqual(1, alarms.Count);
         }
 
         [TestMethod]
-        public void US6_WarningDuringRefill_ValveRemainsOpen()
+        public void AlarmMessage_IsLoggedCorrectly()
         {
             // Arrange
             MessageBus bus = new MessageBus();
-            CommandInvoker invoker = new CommandInvoker(bus);
-
-            WaterSolenoidValve valve = new WaterSolenoidValve(
-                "VLV-01", "Water Valve", new FakeSource(), bus);
-
-            var controller = new HydroFlow.Controller.SCADAController(
-                bus, invoker, valve);
-
-            // Act
-            bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 25.0, "%",
-                DateTime.UtcNow, DeviceStatus.Normal));
-
-            bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 35.0, "%",
-                DateTime.UtcNow, DeviceStatus.Normal));
-
-            // Assert
-            Assert.IsTrue(valve.IsOn);
-            Assert.AreEqual(1, invoker.History.Count);
-
-            Assert.AreEqual(DeviceStatus.Warning,
-                controller.GetLatest("WL-01")!.Status);
-        }
-
-        [TestMethod]
-        public void US6_WaterLevelRecovers_ValveCloses()
-        {
-            // Arrange
-            MessageBus bus = new MessageBus();
-            CommandInvoker invoker = new CommandInvoker(bus);
-
-            WaterSolenoidValve valve = new WaterSolenoidValve(
-                "VLV-01", "Water Valve", new FakeSource(), bus);
-
-            var controller = new HydroFlow.Controller.SCADAController(
-                bus, invoker, valve);
-
-            // Act
-            bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 25.0, "%",
-                DateTime.UtcNow, DeviceStatus.Normal));
-
-            Assert.IsTrue(valve.IsOn);
-
-            bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 82.0, "%",
-                DateTime.UtcNow, DeviceStatus.Normal));
-
-            // Assert
-            Assert.IsFalse(valve.IsOn);
-            Assert.AreEqual(0.0, valve.Setting);
-            Assert.AreEqual(2, invoker.History.Count);
-
-            Assert.AreEqual(DeviceStatus.Normal,
-                controller.GetLatest("WL-01")!.Status);
-        }
-
-
-        [TestMethod]
-        public void US6_RepeatedNormalReadings_NoDuplicateCloseCommands()
-        {
-            // Arrange
-            MessageBus bus = new MessageBus();
-            CommandInvoker invoker = new CommandInvoker(bus);
-
-            WaterSolenoidValve valve = new WaterSolenoidValve(
-                "VLV-01", "Water Valve", new FakeSource(), bus);
-
-            var controller = new HydroFlow.Controller.SCADAController(
-                bus, invoker, valve);
-
-            // Act
-            bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 25.0, "%",
-                DateTime.UtcNow, DeviceStatus.Normal));
-
-            bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 82.0, "%",
-                DateTime.UtcNow, DeviceStatus.Normal));
-
-            bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 85.0, "%",
-                DateTime.UtcNow, DeviceStatus.Normal));
-
-            // Assert
-            Assert.IsFalse(valve.IsOn);
-            Assert.AreEqual(2, invoker.History.Count);
-        }
-
-        [TestMethod]
-        public void US6_RefillCommands_AreLogged()
-        {
-            // Arrange
-            MessageBus bus = new MessageBus();
-            CommandInvoker invoker = new CommandInvoker(bus);
-
-            WaterSolenoidValve valve = new WaterSolenoidValve(
-                "VLV-01", "Water Valve", new FakeSource(), bus);
-
-            var controller = new HydroFlow.Controller.SCADAController(
-                bus, invoker, valve);
+            var controller = new HydroFlow.Controller.SCADAController(bus);
 
             FakeLogger logger = new FakeLogger();
             bus.Subscribe(logger.Log);
 
-            DateTime before = DateTime.UtcNow;
+            // Act
+            bus.Publish(new TelemetryPacket(
+                "PH-01", "Sensor", 7.5, "pH",
+                DateTime.UtcNow, DeviceStatus.Normal));
+
+            // Assert
+            var alarm = logger.LoggedPackets.Single(
+                p => p.Type == "Alarm");
+
+            Assert.AreEqual("ALARM: pH HIGH", alarm.Message);
+        }
+
+        [TestMethod]
+        public void AlarmPacket_ContainsCorrectDetails()
+        {
+            // Arrange
+            MessageBus bus = new MessageBus();
+            var controller = new HydroFlow.Controller.SCADAController(bus);
+
+            FakeLogger logger = new FakeLogger();
+            bus.Subscribe(logger.Log);
+
+            // Act
+            bus.Publish(new TelemetryPacket(
+                "WT-01", "Sensor", 30.0, "°C",
+                DateTime.UtcNow, DeviceStatus.Normal));
+
+            // Assert
+            var alarm = logger.LoggedPackets.Single(
+                p => p.Type == "Alarm");
+
+            Assert.AreEqual("WT-01", alarm.DeviceId);
+            Assert.AreEqual("Alarm", alarm.Type);
+            Assert.AreEqual(30.0, alarm.Value);
+            Assert.AreEqual("°C", alarm.Unit);
+            Assert.AreEqual(DeviceStatus.Alarm, alarm.Status);
+            Assert.AreEqual("ALARM: Water Temperature HIGH", alarm.Message);
+        }
+
+
+        [TestMethod]
+        public void MultipleDevices_AreLoggedIndependently()
+        {
+            // Arrange
+            MessageBus bus = new MessageBus();
+            var controller = new HydroFlow.Controller.SCADAController(bus);
+
+            FakeLogger logger = new FakeLogger();
+            bus.Subscribe(logger.Log);
 
             // Act
             bus.Publish(new TelemetryPacket(
@@ -324,59 +266,38 @@ namespace Hydroflow.Tests
                 DateTime.UtcNow, DeviceStatus.Normal));
 
             bus.Publish(new TelemetryPacket(
-                "WL-01", "Sensor", 82.0, "%",
+                "PH-01", "Sensor", 7.5, "pH",
                 DateTime.UtcNow, DeviceStatus.Normal));
 
-            DateTime after = DateTime.UtcNow;
-
             // Assert
-            var commands = logger.LoggedPackets
-                .Where(p => p.Type == "Command"
-                    && p.DeviceId == "VLV-01")
-                .ToList();
+            var alarms = logger.LoggedPackets
+                .Where(p => p.Type == "Alarm").ToList();
 
-            var actuatorPackets = logger.LoggedPackets
-                .Where(p => p.Type == "Actuator"
-                    && p.DeviceId == "VLV-01")
-                .ToList();
-
-            Assert.AreEqual(2, commands.Count);
-            Assert.AreEqual(2, actuatorPackets.Count);
-
-            Assert.IsTrue(commands[0].Message.Contains("ON"));
-            Assert.IsTrue(commands[1].Message.Contains("OFF"));
-
-            Assert.AreEqual(1.0, actuatorPackets[0].Value);
-            Assert.AreEqual(0.0, actuatorPackets[1].Value);
-
-            foreach (var command in commands)
-            {
-                Assert.IsTrue(command.Timestamp >= before);
-                Assert.IsTrue(command.Timestamp <= after);
-            }
+            Assert.AreEqual(2, alarms.Count);
+            Assert.AreEqual("WL-01", alarms[0].DeviceId);
+            Assert.AreEqual("PH-01", alarms[1].DeviceId);
         }
 
         [TestMethod]
-        public void US6_UnrelatedSensor_DoesNotControlValve()
+        public void ReadingIsLoggedBeforeTheAlarmItCauses()
         {
-            // Arrange
+            // Same order as App.OnStartup: logger first, then the controller.
             MessageBus bus = new MessageBus();
-            CommandInvoker invoker = new CommandInvoker(bus);
+            FakeLogger logger = new FakeLogger();
+            bus.Subscribe(logger.Log);
+            var controller = new HydroFlow.Controller.SCADAController(bus);
 
-            WaterSolenoidValve valve = new WaterSolenoidValve(
-                "VLV-01", "Water Valve", new FakeSource(), bus);
-
-            var controller = new HydroFlow.Controller.SCADAController(
-                bus, invoker, valve);
-
-            // Act
             bus.Publish(new TelemetryPacket(
-                "WT-01", "Sensor", 28.0, "°C",
+                "WL-01", "Sensor", 25.0, "%",
                 DateTime.UtcNow, DeviceStatus.Normal));
 
-            // Assert
-            Assert.IsFalse(valve.IsOn);
-            Assert.AreEqual(0, invoker.History.Count);
+            CollectionAssert.AreEqual(
+                new[] { "Sensor", "Alarm" },
+                logger.LoggedPackets.Select(p => p.Type).ToArray());
         }
+
+
+
+
     }
 }
