@@ -52,7 +52,11 @@ namespace HydroFlow.UI
 
             // HF-63: the window's diagnostics view reads from the same logger.
             var window = new MainWindow { Logger = _logger };
-            window.Start(simulation);
+
+            // HF-102: how often the devices are polled, from data\settings.txt (clamped to 0.2 to 2 seconds).
+            double pollingSeconds = AppSettings.ReadPollingSeconds(Path.Combine(dataFolder, "settings.txt"));
+
+            window.Start(simulation, pollingSeconds);
             window.Show();
         }
 
