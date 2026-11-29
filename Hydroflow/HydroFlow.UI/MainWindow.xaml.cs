@@ -62,7 +62,7 @@ namespace HydroFlow.UI
          * Purpose: Show the simulation's packets and tick every device once per second.
          * The window subscribes before the first tick so no reading is missed.
          */
-        public void Start(Simulation simulation)
+        public void Start(Simulation simulation, double pollingSeconds = AppSettings.DefaultPollingSeconds)
         {
             ArgumentNullException.ThrowIfNull(simulation);
 
