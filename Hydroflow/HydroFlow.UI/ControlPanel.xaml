@@ -18,9 +18,9 @@
 
                 <DataGridTextColumn Header="Device"
                                     Binding="{Binding Name}"
-                                    Width="*"/>
+                                    Width="140"/>
 
-                <DataGridTemplateColumn Header="Status" Width="80">
+                <DataGridTemplateColumn Header="Status" Width="70">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <TextBlock>
