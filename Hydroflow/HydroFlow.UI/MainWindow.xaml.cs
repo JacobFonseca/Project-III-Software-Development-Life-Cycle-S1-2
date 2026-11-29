@@ -81,8 +81,12 @@ namespace HydroFlow.UI
             banner.Initialize(tracker);
             AlarmBannerSlot.Content = banner;
 
+            // HF-64: actuator control panel (Kadeema) in its slot, so the operator can switch devices ON and OFF.
+            var controlPanel = new ControlPanel();
+            controlPanel.Initialize(simulation);
+            ControlPanelSlot.Content = controlPanel;
 
-            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(pollingSeconds) };
+            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += (_, _) => simulation.Tick();
             _timer.Start();
         }
