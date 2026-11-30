@@ -366,6 +366,35 @@ public class SqliteTelemetryLoggerTests
     }
 
     /*
+     * Purpose: Check that each history filter gets its newest 50 matching rows,
+     * even when other packet types appear between them.
+     */
+    [TestMethod]
+    [DataRow("All", 239, 142)]
+    [DataRow("Alarms", 238, 42)]
+    [DataRow("Commands", 239, 43)]
+    public void ReadRecent_HistoryFilter_LimitsAfterFiltering(string filter, int newest, int oldest)
+    {
+        using var logger = new SqliteTelemetryLogger(_databasePath);
+        SaveMixedPackets(logger, 240);
+
+        string[] types = filter switch
+        {
+            "Alarms" => new[] { "Alarm" },
+            "Commands" => new[] { "Command" },
+            _ => new[] { "Alarm", "Command" }
+        };
+
+        var recent = logger.ReadRecent(50, types);
+
+        Assert.AreEqual(50, recent.Count);
+        Assert.AreEqual("DEV-" + newest, recent[0].DeviceId);
+        Assert.AreEqual("DEV-" + oldest, recent[49].DeviceId);
+        Assert.IsTrue(recent.All(p => types.Contains(p.Type)));
+        Assert.IsTrue(recent.Zip(recent.Skip(1), (a, b) => a.Value > b.Value).All(inOrder => inOrder));
+    }
+
+    /*
      * Purpose: Check that a limit above MaxRecentRows is capped.
      */
     [TestMethod]
