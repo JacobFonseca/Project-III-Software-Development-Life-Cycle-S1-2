@@ -43,7 +43,8 @@
                   CanUserAddRows="False" CanUserDeleteRows="False"
                   HeadersVisibility="Column">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Time" Binding="{Binding Time, StringFormat={}{0:yyyy-MM-dd h:mm:ss tt}}" Width="Auto" />
+                <DataGridTextColumn Header="Date" Binding="{Binding Time, StringFormat={}{0:yyyy-MM-dd}}" Width="Auto" />
+                <DataGridTextColumn Header="Time" Binding="{Binding Time, StringFormat={}{0:h:mm:ss tt}}" Width="Auto" />
                 <DataGridTextColumn Header="Device" Binding="{Binding DeviceId}" Width="Auto" />
                 <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="Auto" />
                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="Auto" />
