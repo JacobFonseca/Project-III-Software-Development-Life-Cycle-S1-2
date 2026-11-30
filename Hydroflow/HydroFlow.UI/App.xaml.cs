@@ -28,6 +28,9 @@ namespace HydroFlow.UI
         // HF-8: turns the exhaust fan on and off from humidity alarms.
         private ClimateAutomation? _climate;
 
+        // US-6: low water level opens the valve.
+        private RefillAutomation? _refill;
+
         /*
          * Purpose: Create the simulation from the copied data files and show the monitoring window.
          */
@@ -49,6 +52,10 @@ namespace HydroFlow.UI
             var invoker = new CommandInvoker(simulation.Bus);
             var fan = simulation.Actuators.First(a => a.DeviceId == "FAN-01");
             _climate = new ClimateAutomation(simulation.Bus, invoker, fan);
+
+            // US-6: water level alarms open and close VLV-01 through the Command pattern.
+            var valve = simulation.Actuators.First(a => a.DeviceId == "VLV-01");
+            _refill = new RefillAutomation(simulation.Bus, invoker, valve);
 
             // HF-63: the window's diagnostics view reads from the same logger.
             var window = new MainWindow { Logger = _logger };
