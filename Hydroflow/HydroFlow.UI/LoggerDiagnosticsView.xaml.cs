@@ -45,6 +45,13 @@ namespace HydroFlow.UI
 
         private void RefreshButton_Click(object sender, RoutedEventArgs e) => Refresh();
 
+        private void FilterComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            // The initial selection is set before the rest of the view is built.
+            if (IsLoaded)
+                Refresh();
+        }
+
         /*
          * Purpose: Read the row count, failed saves and the newest alarms and commands.
          */
@@ -59,12 +66,25 @@ namespace HydroFlow.UI
 
             try
             {
+                string[] types = FilterComboBox.SelectedIndex switch
+                {
+                    1 => new[] { "Alarm" },
+                    2 => new[] { "Command" },
+                    _ => new[] { "Alarm", "Command" }
+                };
+                string description = FilterComboBox.SelectedIndex switch
+                {
+                    1 => "alarms",
+                    2 => "commands",
+                    _ => "alarms and commands"
+                };
+
                 long rows = _logger.CountRows();
                 SummaryText.Text = $"{rows} rows saved in {_logger.DatabasePath}. " +
-                                   $"Showing the newest {RecentLimit} alarms and commands.";
+                                   $"Showing the newest {RecentLimit} {description}.";
 
-                // Alarm and Command rows carry the messages. Readings are left out to keep the list readable.
-                EntriesGrid.ItemsSource = _logger.ReadRecent(RecentLimit, "Alarm", "Command")
+                // Filter in the query before taking 50 rows. Refresh keeps the current selection.
+                EntriesGrid.ItemsSource = _logger.ReadRecent(RecentLimit, types)
                     .Select(p => new
                     {
                         Time = p.Timestamp.ToLocalTime(),
