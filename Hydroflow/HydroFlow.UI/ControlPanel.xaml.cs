@@ -12,6 +12,33 @@ public partial class ControlPanel : UserControl
 {
     private ActuatorControlService? _controlService;
     private LEDLightController? _light;
+    private bool _isCompact;
+    public event Action? AdvancedControlsRequested;
+
+    // The same panel is moved between the overview and full Controls tab.
+    public bool IsCompact
+    {
+        get => _isCompact;
+        set
+        {
+            _isCompact = value;
+            var advanced = value ? Visibility.Collapsed : Visibility.Visible;
+            ControlInstructions.Visibility = advanced;
+            LedIntensityGroup.Visibility = advanced;
+            LedColorGroup.Visibility = advanced;
+            RequestedSettingColumn.Visibility = advanced;
+            UnitColumn.Visibility = advanced;
+            LedSettingsButton.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+            PanelTitle.Text = value ? "Actuator controls" : "Device controls";
+            PanelTitle.FontSize = value ? 17 : 20;
+            PanelRoot.Margin = new Thickness(value ? 10 : 15);
+            ActuatorGrid.RowHeight = value ? 44 : 56;
+            CommandMessage.FontSize = value ? 11 : 13;
+        }
+    }
+
+    private void LedSettingsButton_Click(object sender, RoutedEventArgs e) =>
+        AdvancedControlsRequested?.Invoke();
 
     public ControlPanel()
     {

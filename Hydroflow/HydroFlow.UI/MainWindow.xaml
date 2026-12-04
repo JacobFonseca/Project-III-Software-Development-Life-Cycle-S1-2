@@ -15,76 +15,117 @@
         mc:Ignorable="d"
         Style="{StaticResource {x:Type Window}}"
         Title="HydroFlow SCADA" Height="860" Width="1280" MinHeight="650" MinWidth="900">
-    <Window.Resources>
-        <!-- HF-97: each device row is drawn as a DeviceTile in the tiles slot. -->
-        <DataTemplate x:Key="DeviceTileTemplate">
-            <local:DeviceTile />
-        </DataTemplate>
-        <DataTemplate x:Key="ModuleHeaderTemplate">
-            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,8" />
-        </DataTemplate>
-        <ItemsPanelTemplate x:Key="DeviceTilePanel">
-            <WrapPanel />
-        </ItemsPanelTemplate>
-    </Window.Resources>
-    <Grid Margin="12">
+    <Grid Margin="18,12,18,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <DockPanel Grid.Row="0" Margin="0,0,0,12">
-            <Button x:Name="DiagnosticsButton" DockPanel.Dock="Right" Content="Event history"
-                    VerticalAlignment="Center" Padding="12,6" Margin="16,0,0,0" Click="DiagnosticsButton_Click" />
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="HydroFlow" Foreground="{StaticResource AccentBrush}" FontSize="28" FontWeight="SemiBold" />
-                    <TextBlock Text="Hydroponic monitoring" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+        <Grid Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Path Data="M 1,27 C -1,8 14,1 31,0 C 30,20 17,33 1,27 M 2,27 L 24,7"
+                      Fill="{StaticResource AccentBrush}" Stroke="{StaticResource AccentBrush}" Width="30" Height="32"
+                      Stretch="Uniform" Margin="0,0,12,0" />
+                <StackPanel>
+                    <TextBlock Text="HydroFlow" FontSize="26" FontWeight="SemiBold" />
+                    <TextBlock Text="Hydroponic monitoring" Foreground="{StaticResource MutedBrush}" FontSize="12" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Margin="20,0,0,0">
-                    <TextBlock x:Name="HealthText" Text="{Binding HealthText, StringFormat=Current device status: {0}}" FontSize="16">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,18,0">
+                <StackPanel Orientation="Horizontal">
+                    <Border x:Name="AlertBadge" CornerRadius="5" Padding="10,5" Margin="0,0,14,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource NormalPanelBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding HasActiveAlerts}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource AlarmBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource AlarmPanelBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock x:Name="ReadingsSummaryText" Text="Waiting for device readings" FontSize="12" Margin="0,4,0,0" />
-                    <TextBlock x:Name="AcknowledgementText" Text="No events awaiting acknowledgement" FontSize="12" Margin="0,4,0,4" />
-                    <WrapPanel>
-                        <TextBlock Text="● Normal" Foreground="{StaticResource AccentBrush}" Margin="0,0,16,0" />
-                        <TextBlock Text="▲ Warning" Foreground="{StaticResource WarningBrush}" Margin="0,0,16,0" />
-                        <TextBlock Text="! Alarm" Foreground="{StaticResource AlarmBrush}" />
-                    </WrapPanel>
+                        </Border.Style>
+                        <TextBlock x:Name="HealthText" Text="{Binding HealthText}" FontWeight="SemiBold">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasActiveAlerts}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource AlarmBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+                    <TextBlock x:Name="DeviceCountText" Text="Waiting for devices" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <TextBlock x:Name="ReadingsSummaryText" Text="Waiting for readings" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
                 </StackPanel>
-            </Grid>
-        </DockPanel>
+                <TextBlock x:Name="AcknowledgementText" Text="No events awaiting acknowledgement" FontSize="11"
+                           Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" />
+            </StackPanel>
+            <Button x:Name="DiagnosticsButton" Grid.Column="2" Content="Event history" VerticalAlignment="Center"
+                    Click="DiagnosticsButton_Click" />
+        </Grid>
 
-        <!-- Alarms remain visible whichever tab the operator is using. -->
-        <ScrollViewer Grid.Row="1" MaxHeight="100" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+        <!-- The existing alarm control stays reachable from every tab. -->
+        <ScrollViewer Grid.Row="1" MaxHeight="54" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
             <ContentControl x:Name="AlarmBannerSlot" />
         </ScrollViewer>
 
-        <!-- One instance of each view. Tab changes do not start another simulation. -->
-        <TabControl x:Name="MainTabs" Grid.Row="2">
+        <TabControl x:Name="MainTabs" Grid.Row="2" SelectionChanged="MainTabs_SelectionChanged">
             <TabItem Header="Dashboard">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
-                    <StackPanel>
-                        <TextBlock Text="Live sensors" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0" />
-                        <TextBlock Text="Power controls are on the Controls tab. All 12 devices are listed in device details below."
-                                   Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,4" />
-                        <ContentControl x:Name="DeviceTilesSlot" />
-                        <Expander Header="All device details (12 devices)" Margin="0,12,0,0">
-                    <DataGrid x:Name="ReadingsGrid" Height="290" Margin="0,8,0,0"
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="8,12,8,4">
+                        <Grid x:Name="OverviewBody" SizeChanged="OverviewBody_SizeChanged">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="360" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid Margin="0,0,12,0" x:Name="SensorPanels">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <local:ModulePanel x:Name="ClimatePanel" Title="Climate" Symbol="♧" Margin="0,0,10,0" />
+                                <local:ModulePanel x:Name="WaterPanel" Grid.Column="1" Title="Water" Symbol="◇" />
+                                <local:ModulePanel x:Name="NutrientsPanel" Grid.Row="1" Title="Nutrients" Symbol="⚗" Margin="0,0,10,0" />
+                                <local:ModulePanel x:Name="LightingPanel" Grid.Row="1" Grid.Column="1" Title="Lighting" Symbol="☀" />
+                            </Grid>
+                            <Border x:Name="OverviewControlsCard" Grid.Column="1" Style="{StaticResource PanelCard}" Padding="0" Margin="0,0,0,12" VerticalAlignment="Top">
+                                <ContentControl x:Name="OverviewControlsSlot" />
+                            </Border>
+                        </Grid>
+                        <Border Style="{StaticResource PanelCard}" Padding="0" Height="220">
+                            <ContentControl x:Name="OverviewHistorySlot" />
+                        </Border>
+                        <WrapPanel Margin="0,10,0,0">
+                            <TextBlock Text="● Normal" Foreground="{StaticResource AccentBrush}" Margin="0,0,16,0" />
+                            <TextBlock Text="▲ Warning" Foreground="{StaticResource WarningBrush}" Margin="0,0,16,0" />
+                            <TextBlock Text="! Alarm" Foreground="{StaticResource AlarmBrush}" />
+                        </WrapPanel>
+                        <TextBlock x:Name="EmptyMessage" Text="Waiting for device readings." Margin="0,6,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Controls">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                    <StackPanel Margin="8">
+                        <ContentControl x:Name="ControlPanelSlot" />
+                        <Expander Header="All device details (12 devices)" Margin="16,8">
+                    <DataGrid x:Name="ReadingsGrid" Height="320" Margin="0,8,0,0"
                               AutoGenerateColumns="False" IsReadOnly="True"
                               CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
                               HeadersVisibility="Column" SelectionMode="Single">
@@ -107,17 +148,11 @@
                         </DataGrid.Columns>
                     </DataGrid>
                         </Expander>
-                        <TextBlock x:Name="EmptyMessage" Margin="0,8,0,0" Text="Waiting for device readings." />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="Controls">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                    <ContentControl x:Name="ControlPanelSlot" />
-                </ScrollViewer>
-            </TabItem>
             <TabItem Header="Event history">
-                <local:LoggerDiagnosticsView x:Name="EventHistoryView" />
+                <ContentControl x:Name="HistoryTabSlot" />
             </TabItem>
         </TabControl>
     </Grid>

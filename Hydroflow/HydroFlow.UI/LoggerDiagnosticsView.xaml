@@ -20,7 +20,7 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,6">
             <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" Padding="10,2" Click="RefreshButton_Click" />
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Event history" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="HistoryTitle" Text="Event history" Foreground="{StaticResource AccentBrush}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <TextBlock Text="Show:" Margin="16,0,6,0" VerticalAlignment="Center" />
                 <ComboBox x:Name="FilterComboBox" SelectedIndex="0" MinWidth="110"
                           SelectionChanged="FilterComboBox_SelectionChanged">
@@ -43,11 +43,11 @@
                   CanUserAddRows="False" CanUserDeleteRows="False"
                   HeadersVisibility="Column">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Date" Binding="{Binding Time, StringFormat={}{0:yyyy-MM-dd}}" Width="Auto" />
-                <DataGridTextColumn Header="Time" Binding="{Binding Time, StringFormat={}{0:h:mm:ss tt}}" Width="Auto" />
+                <DataGridTextColumn x:Name="DateColumn" Header="Date" Binding="{Binding Time, StringFormat={}{0:yyyy-MM-dd}}" Width="Auto" />
+                <DataGridTextColumn x:Name="TimeColumn" Header="Time" Binding="{Binding Time, StringFormat={}{0:h:mm:ss tt}}" Width="Auto" />
                 <DataGridTextColumn Header="Device" Binding="{Binding DeviceId}" Width="Auto" />
                 <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="Auto" />
-                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="Auto" />
+                <DataGridTextColumn x:Name="StatusColumn" Header="Status" Binding="{Binding Status}" Width="Auto" />
                 <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*" />
             </DataGrid.Columns>
         </DataGrid>
