@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using HydroFlow.Core;
@@ -47,11 +48,40 @@ public partial class ControlPanel : UserControl
         }
 
         ActuatorGrid.Items.Refresh();
+        UpdateLedColor();
     }
 
     private void UpdateLedColor()
     {
         LedColorText.Text = _light is null ? "LED light unavailable" : $"Current colour: {_light.Color}";
+        LedSettingText.Text = _light is null ? "LED light unavailable" :
+            $"Requested setting: {_light.Setting:0.##}% | {(_light.IsOn ? "ON" : "OFF")}";
+        LedFeedbackText.Text = _light is null ? "Feedback unavailable" :
+            $"Simulated feedback: {_light.GetPacket().Value:0.##}%";
+    }
+
+    private void ApplyIntensity_Click(object sender, RoutedEventArgs e)
+    {
+        if (_controlService is null || _light is null)
+            return;
+
+        if (!double.TryParse(LedIntensityInput.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out double setting)
+            || !double.IsFinite(setting) || setting < 0 || setting > 100)
+        {
+            CommandMessage.Text = "Enter an LED intensity from 0 to 100 percent.";
+            LedIntensityInput.Focus();
+            return;
+        }
+
+        try
+        {
+            CommandMessage.Text = _controlService.Set(_light.DeviceId, _light.IsOn, setting);
+            UpdateLedColor();
+        }
+        catch (ArgumentException ex)
+        {
+            CommandMessage.Text = ex.Message;
+        }
     }
 
     private void ApplyColor_Click(object sender, RoutedEventArgs e)
@@ -96,6 +126,7 @@ public partial class ControlPanel : UserControl
                 actuator.DeviceId, on);
 
             ActuatorGrid.Items.Refresh();
+        UpdateLedColor();
         }
         catch (ArgumentException ex)
         {
