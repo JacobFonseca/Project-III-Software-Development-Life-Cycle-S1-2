@@ -7,6 +7,7 @@
  * Runs real devices created by the factory through the controller, dashboard and logger.
  */
 
+using HydroFlow.Controller;
 using HydroFlow.Controller.Dashboard;
 using HydroFlow.Core;
 using HydroFlow.Devices;
