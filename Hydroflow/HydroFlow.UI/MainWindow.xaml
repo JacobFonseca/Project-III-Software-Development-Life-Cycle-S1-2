@@ -13,7 +13,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:HydroFlow.UI"
         mc:Ignorable="d"
-        Title="HydroFlow SCADA" Height="800" Width="1100">
+        Title="HydroFlow SCADA" Height="860" Width="1280" MinHeight="650" MinWidth="900">
     <Window.Resources>
         <!-- HF-97: each device row is drawn as a DeviceTile in the tiles slot. -->
         <DataTemplate x:Key="DeviceTileTemplate">
@@ -36,15 +36,15 @@
             <Button x:Name="DiagnosticsButton" DockPanel.Dock="Right" Content="Event history"
                     Padding="12,6" Click="DiagnosticsButton_Click" />
             <StackPanel>
-                <TextBlock Text="HydroFlow" FontSize="26" FontWeight="SemiBold" />
-                <TextBlock Text="Hydroponic monitoring" Margin="0,2,0,8" />
+                <TextBlock Text="HydroFlow" Foreground="{StaticResource AccentBrush}" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Text="Hydroponic monitoring" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,8" />
                 <TextBlock x:Name="HealthText" Text="{Binding HealthText, StringFormat=Current device status: {0}}" FontSize="18">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="#2E7D32" />
+                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding HasActiveAlerts}" Value="True">
-                                    <Setter Property="Foreground" Value="#C62828" />
+                                    <Setter Property="Foreground" Value="{StaticResource AlarmBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -53,9 +53,9 @@
                 <TextBlock x:Name="ReadingsSummaryText" Text="Waiting for device readings" Margin="0,4,0,0" />
                 <TextBlock x:Name="AcknowledgementText" Text="No events awaiting acknowledgement" Margin="0,4,0,4" />
                 <WrapPanel>
-                    <TextBlock Text="● Normal" Foreground="#2E7D32" Margin="0,0,16,0" />
-                    <TextBlock Text="▲ Warning" Foreground="#9A6700" Margin="0,0,16,0" />
-                    <TextBlock Text="! Alarm" Foreground="#C62828" />
+                    <TextBlock Text="● Normal" Foreground="{StaticResource AccentBrush}" Margin="0,0,16,0" />
+                    <TextBlock Text="▲ Warning" Foreground="{StaticResource WarningBrush}" Margin="0,0,16,0" />
+                    <TextBlock Text="! Alarm" Foreground="{StaticResource AlarmBrush}" />
                 </WrapPanel>
             </StackPanel>
         </DockPanel>
