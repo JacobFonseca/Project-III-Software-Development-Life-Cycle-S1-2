@@ -7,7 +7,6 @@
  * Displays the latest reading from each HydroFlow device, grouped by module.
  */
 
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -24,7 +23,8 @@ namespace HydroFlow.UI
         // One row per device ID, grouped by module. A new reading updates that device's row.
         private readonly DashboardReadings _dashboard = new();
         private readonly HashSet<string> _sensorIds = new();
-        private readonly ICollectionView _tileView;
+        private ControlPanel? _controlPanel;
+        private LoggerDiagnosticsView? _historyView;
 
         // IMessageBus has no Unsubscribe, so packets that arrive after the window closes are ignored.
         private bool _isClosed;
@@ -48,22 +48,11 @@ namespace HydroFlow.UI
             view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DashboardRow.Module)));
             ReadingsGrid.ItemsSource = view;
 
-            // HF-97: one tile per device in the tiles slot, and the health text in the header.
-            var tileSource = new CollectionViewSource { Source = _dashboard.Rows };
-            _tileView = tileSource.View;
-            _tileView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DashboardRow.Module)));
-            _tileView.Filter = row => row is DashboardRow device && _sensorIds.Contains(device.DeviceId);
-            var tiles = new ItemsControl
-            {
-                ItemsSource = _tileView,
-                ItemTemplate = (DataTemplate)FindResource("DeviceTileTemplate")
-            };
-            tiles.GroupStyle.Add(new GroupStyle
-            {
-                HeaderTemplate = (DataTemplate)FindResource("ModuleHeaderTemplate"),
-                Panel = (ItemsPanelTemplate)FindResource("DeviceTilePanel")
-            });
-            DeviceTilesSlot.Content = tiles;
+            _controlPanel = new ControlPanel();
+            _controlPanel.AdvancedControlsRequested += () => MainTabs.SelectedIndex = 1;
+            _historyView = new LoggerDiagnosticsView();
+            AttachViews();
+            AlertBadge.DataContext = _dashboard;
             HealthText.DataContext = _dashboard;
             Closed += OnWindowClosed;
         }
@@ -86,7 +75,11 @@ namespace HydroFlow.UI
             // All registered devices are listed right away, then fill in as readings arrive.
             _dashboard.AddDevices(simulation.Sensors.Cast<Device>().Concat(simulation.Actuators));
             _sensorIds.UnionWith(simulation.Sensors.Select(sensor => sensor.DeviceId));
-            _tileView.Refresh();
+            ClimatePanel.Rows = SensorRows(DeviceModules.Climate);
+            WaterPanel.Rows = SensorRows(DeviceModules.Water);
+            NutrientsPanel.Rows = SensorRows(DeviceModules.Nutrients);
+            LightingPanel.Rows = SensorRows(DeviceModules.Lighting);
+            DeviceCountText.Text = $"{_dashboard.Rows.Count} devices";
 
             ShowReadingsFrom(simulation.Bus);
 
@@ -99,10 +92,8 @@ namespace HydroFlow.UI
             AlarmBannerSlot.Content = banner;
 
             // HF-64: actuator control panel (Kadeema) in its slot, so the operator can switch devices ON and OFF.
-            var controlPanel = new ControlPanel();
-            controlPanel.Initialize(simulation);
-            ControlPanelSlot.Content = controlPanel;
-            EventHistoryView.ShowLogger(Logger);
+            _controlPanel!.Initialize(simulation);
+            _historyView!.ShowLogger(Logger);
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(pollingSeconds) };
             _timer.Tick += (_, _) => simulation.Tick();
@@ -143,9 +134,8 @@ namespace HydroFlow.UI
             if (_dashboard.ApplyReading(packet))
             {
                 EmptyMessage.Visibility = Visibility.Collapsed;
-                int received = _dashboard.Rows.Count(r => r.Value.HasValue);
                 var latest = _dashboard.Rows.Max(r => r.LastUpdatedLocal);
-                ReadingsSummaryText.Text = $"{received} of {_dashboard.Rows.Count} devices reporting | Last update {latest:h:mm:ss tt}";
+                ReadingsSummaryText.Text = $"Updated {latest:h:mm:ss tt}";
             }
         }
 
@@ -170,7 +160,7 @@ namespace HydroFlow.UI
         }
 
         /*
-         * Purpose: Select the existing event history tab.
+         * Purpose: Keep pending acknowledgements separate from current device alerts.
          */
         private void UpdateAcknowledgementCount()
         {
@@ -184,6 +174,55 @@ namespace HydroFlow.UI
             int count = _alarmTracker?.Active.Count ?? 0;
             AcknowledgementText.Text = count == 0 ? "No events awaiting acknowledgement" :
                 $"{count} event{(count == 1 ? "" : "s")} awaiting acknowledgement";
+        }
+
+        private IEnumerable<DashboardRow> SensorRows(string module) =>
+            _dashboard.Rows.Where(row => row.Module == module && _sensorIds.Contains(row.DeviceId)).ToArray();
+
+        private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            // ComboBox selection events also bubble through the tab control.
+            if (ReferenceEquals(e.Source, MainTabs))
+                AttachViews();
+        }
+
+        /*
+         * Purpose: Move the same controls and history between the overview and full tabs.
+         * State, filter selection and subscriptions are kept when the host changes.
+         */
+        private void AttachViews()
+        {
+            if (_controlPanel is null || _historyView is null)
+                return;
+
+            OverviewControlsSlot.Content = null;
+            ControlPanelSlot.Content = null;
+            OverviewHistorySlot.Content = null;
+            HistoryTabSlot.Content = null;
+            bool overview = MainTabs.SelectedIndex == 0;
+            _controlPanel.IsCompact = overview;
+            _historyView.IsCompact = overview;
+            if (overview)
+            {
+                OverviewControlsSlot.Content = _controlPanel;
+                OverviewHistorySlot.Content = _historyView;
+            }
+            else
+            {
+                ControlPanelSlot.Content = _controlPanel;
+                HistoryTabSlot.Content = _historyView;
+            }
+        }
+
+        private void OverviewBody_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (OverviewControlsCard is null)
+                return;
+            bool narrow = e.NewSize.Width < 1000;
+            OverviewBody.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(360);
+            Grid.SetColumn(OverviewControlsCard, narrow ? 0 : 1);
+            Grid.SetRow(OverviewControlsCard, narrow ? 1 : 0);
+            SensorPanels.Margin = narrow ? new Thickness(0) : new Thickness(0, 0, 12, 0);
         }
 
         private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)

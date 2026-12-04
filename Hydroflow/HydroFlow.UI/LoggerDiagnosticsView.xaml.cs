@@ -10,6 +10,7 @@
 
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Threading;
 using HydroFlow.Logging;
 
@@ -22,6 +23,29 @@ namespace HydroFlow.UI
 
         private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromSeconds(5) };
         private SqliteTelemetryLogger? _logger;
+        private bool _isCompact;
+
+        // Presentation only. The filter and the logger are retained when this view moves.
+        public bool IsCompact
+        {
+            get => _isCompact;
+            set
+            {
+                _isCompact = value;
+                HistoryTitle.Text = value ? "Event history (preview)" : "Event history";
+                HistoryTitle.FontSize = value ? 15 : 18;
+                SummaryText.FontSize = value ? 11 : 13;
+                DateColumn.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+                StatusColumn.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+                TimeColumn.Header = value ? "Date & time" : "Time";
+                TimeColumn.Binding = new Binding("Time")
+                {
+                    StringFormat = value ? "{0:yyyy-MM-dd h:mm:ss tt}" : "{0:h:mm:ss tt}"
+                };
+                EntriesGrid.RowHeight = value ? 30 : 42;
+                EntriesGrid.ColumnHeaderHeight = value ? 30 : 38;
+            }
+        }
 
         /*
          * Purpose: Build the view. The timer only runs while the view is on screen.
