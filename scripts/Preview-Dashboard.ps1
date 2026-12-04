@@ -9,7 +9,7 @@ Get-ChildItem $folder -Filter '*.dll' | ForEach-Object {
 }
 $app = [System.Windows.Application]::new()
 $theme = [System.Windows.ResourceDictionary]::new()
-$theme.Source = [System.Uri]::new('pack://application:,,,/HydroFlow.UI;component/Theme.xaml')
+$theme.set_Source([System.Uri]::new('pack://application:,,,/HydroFlow.UI;component/Theme.xaml'))
 $app.Resources.MergedDictionaries.Add($theme)
 $app.ShutdownMode = [System.Windows.ShutdownMode]::OnExplicitShutdown
 $source = [System.Func[string, HydroFlow.Core.IDataSource]] {
