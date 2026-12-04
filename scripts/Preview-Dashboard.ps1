@@ -7,8 +7,10 @@ $folder = (Resolve-Path $folder).Path
 Get-ChildItem $folder -Filter '*.dll' | ForEach-Object {
     try { [void][System.Reflection.Assembly]::LoadFrom($_.FullName) } catch [System.BadImageFormatException] { }
 }
-$app = [HydroFlow.UI.App]::new()
-$app.InitializeComponent()
+$app = [System.Windows.Application]::new()
+$theme = [System.Windows.ResourceDictionary]::new()
+$theme.Source = [System.Uri]::new('pack://application:,,,/HydroFlow.UI;component/Theme.xaml')
+$app.Resources.MergedDictionaries.Add($theme)
 $app.ShutdownMode = [System.Windows.ShutdownMode]::OnExplicitShutdown
 $source = [System.Func[string, HydroFlow.Core.IDataSource]] {
     param($name)
