@@ -3,6 +3,7 @@ using HydroFlow.Core;
 using HydroFlow.Devices;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.Design;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -58,9 +59,12 @@ namespace Hydroflow.Tests
 
             simulation.Bus.Subscribe(packet =>
             {
-                dashboard.ApplyReading(packet);
-                dashboard.ApplyAlarm(packet);
+                if (packet.Type == "Sensor" || packet.Type == "Actuator")
+                    dashboard.ApplyReading(packet);
+                else if (packet.Type == "Alarm")
+                    dashboard.ApplyAlarm(packet);
             });
+
 
             return dashboard;
         }
