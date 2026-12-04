@@ -46,12 +46,17 @@ namespace HydroFlow.UI
             ReadingsGrid.ItemsSource = view;
 
             // HF-97: one tile per device in the tiles slot, and the health text in the header.
-            DeviceTilesSlot.Content = new ItemsControl
+            var tiles = new ItemsControl
             {
-                ItemsSource = _dashboard.Rows,
-                ItemTemplate = (DataTemplate)FindResource("DeviceTileTemplate"),
-                ItemsPanel = (ItemsPanelTemplate)FindResource("DeviceTilePanel")
+                ItemsSource = view,
+                ItemTemplate = (DataTemplate)FindResource("DeviceTileTemplate")
             };
+            tiles.GroupStyle.Add(new GroupStyle
+            {
+                HeaderTemplate = (DataTemplate)FindResource("ModuleHeaderTemplate"),
+                Panel = (ItemsPanelTemplate)FindResource("DeviceTilePanel")
+            });
+            DeviceTilesSlot.Content = tiles;
             HealthText.DataContext = _dashboard;
             Closed += OnWindowClosed;
         }
@@ -124,7 +129,12 @@ namespace HydroFlow.UI
                 return;
 
             if (_dashboard.ApplyReading(packet))
+            {
                 EmptyMessage.Visibility = Visibility.Collapsed;
+                int received = _dashboard.Rows.Count(r => r.Value.HasValue);
+                var latest = _dashboard.Rows.Max(r => r.LastUpdatedLocal);
+                ReadingsSummaryText.Text = $"{received} of {_dashboard.Rows.Count} devices reporting | Last update {latest:h:mm:ss tt}";
+            }
         }
 
         /*
