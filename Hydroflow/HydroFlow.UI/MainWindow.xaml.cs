@@ -68,6 +68,9 @@ namespace HydroFlow.UI
         public void Start(Simulation simulation, double pollingSeconds = AppSettings.DefaultPollingSeconds)
         {
             ArgumentNullException.ThrowIfNull(simulation);
+            if (!double.IsFinite(pollingSeconds) || pollingSeconds < AppSettings.MinPollingSeconds
+                || pollingSeconds > AppSettings.MaxPollingSeconds)
+                throw new ArgumentOutOfRangeException(nameof(pollingSeconds), "Polling must be from 0.2 to 2 seconds.");
 
             // Only one tick loop may run.
             if (_timer is not null)
@@ -92,7 +95,7 @@ namespace HydroFlow.UI
             ControlPanelSlot.Content = controlPanel;
             EventHistoryView.ShowLogger(Logger);
 
-            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(pollingSeconds) };
             _timer.Tick += (_, _) => simulation.Tick();
             _timer.Start();
         }

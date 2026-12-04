@@ -139,7 +139,7 @@ public partial class ControlPanel : UserControl
             }
 
             ActuatorGrid.Items.Refresh();
-        UpdateLedColor();
+            UpdateLedColor();
         }
         catch (ArgumentException ex)
         {
