@@ -122,8 +122,21 @@ public partial class ControlPanel : UserControl
 
         try
         {
-            CommandMessage.Text = _controlService.Set(
-                actuator.DeviceId, on);
+            if (on && actuator is LEDLightController)
+            {
+                if (!double.TryParse(LedIntensityInput.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out double setting)
+                    || !double.IsFinite(setting) || setting < 0 || setting > 100)
+                {
+                    CommandMessage.Text = "Enter an LED intensity from 0 to 100 percent.";
+                    LedIntensityInput.Focus();
+                    return;
+                }
+                CommandMessage.Text = _controlService.Set(actuator.DeviceId, true, setting);
+            }
+            else
+            {
+                CommandMessage.Text = _controlService.Set(actuator.DeviceId, on);
+            }
 
             ActuatorGrid.Items.Refresh();
         UpdateLedColor();
