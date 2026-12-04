@@ -18,6 +18,11 @@ $source = [System.Func[string, HydroFlow.Core.IDataSource]] {
 }
 $simulation = [HydroFlow.Devices.Simulation]::new($source)
 $controller = [HydroFlow.Controller.SCADAController]::new($simulation.Bus)
+$commands = [System.Collections.Generic.List[HydroFlow.Core.TelemetryPacket]]::new()
+$simulation.Bus.Subscribe([System.Action[HydroFlow.Core.TelemetryPacket]] {
+    param($packet)
+    if ($packet.Type -eq 'Command') { $commands.Add($packet) }
+})
 Write-Host "Theme resources present: $($app.Resources.Contains('AccentBrush'))"
 try { $window = [HydroFlow.UI.MainWindow]::new() }
 catch {
@@ -51,9 +56,36 @@ function Save-View([string]$name) {
 New-Item (Join-Path $PSScriptRoot '../preview') -ItemType Directory -Force | Out-Null
 $tabs = $window.FindName('MainTabs')
 if ($tabs.Items.Count -ne 3) { throw 'Expected Dashboard, Controls and Event history tabs.' }
-Save-View 'dashboard'
+if ($window.FindName('ReadingsGrid').Items.Count -ne 12) { throw 'Expected all 12 device rows.' }
+if ($window.FindName('DeviceTilesSlot').Content.Items.Count -ne 7) { throw 'Expected seven live sensor tiles.' }
+Save-View 'dashboard' 
 $tabs.SelectedIndex = 1
 Save-View 'controls'
+$panel = $window.FindName('ControlPanelSlot').Content
+$panel.FindName('LedIntensityInput').Text = '60'
+$panel.FindName('LedColorChoice').SelectedIndex = 1
+function Find-Button($element, [string]$label, [string]$deviceId = '') {
+    if ($element -is [System.Windows.Controls.Button] -and $element.Content -eq $label) {
+        if ($deviceId -eq '' -or $element.DataContext.DeviceId -eq $deviceId) { return $element }
+    }
+    for ($child = 0; $child -lt [System.Windows.Media.VisualTreeHelper]::GetChildrenCount($element); $child++) {
+        $found = Find-Button ([System.Windows.Media.VisualTreeHelper]::GetChild($element, $child)) $label $deviceId
+        if ($null -ne $found) { return $found }
+    }
+    return $null
+}
+$applyColor = Find-Button $panel 'Apply colour'
+if ($null -eq $applyColor) { throw 'LED colour action not found.' }
+$applyColor.RaiseEvent([System.Windows.RoutedEventArgs]::new([System.Windows.Controls.Button]::ClickEvent))
+$ledOn = Find-Button $panel 'ON' 'LED-01'
+if ($null -eq $ledOn) { throw 'LED ON action not found.' }
+$ledOn.RaiseEvent([System.Windows.RoutedEventArgs]::new([System.Windows.Controls.Button]::ClickEvent))
+$light = $simulation.Actuators | Where-Object DeviceId -eq 'LED-01'
+if (-not $light.IsOn -or $light.Setting -ne 60 -or $light.Color.ToString() -ne 'White') {
+    throw 'LED controls did not apply White at 60 percent.'
+}
+if ($commands.Count -ne 2) { throw 'Expected one command per colour and ON action.' }
+Save-View 'controls-led-on'
 $tabs.SelectedIndex = 2
 Save-View 'event-history-empty'
 $tabs.SelectedIndex = 0
