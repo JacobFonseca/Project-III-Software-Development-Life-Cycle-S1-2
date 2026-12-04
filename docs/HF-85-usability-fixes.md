@@ -12,6 +12,12 @@ Change: The timer now uses the supplied polling interval. Start rejects invalid 
 
 Windows check still needed: Run a disposable app copy using 0.5 seconds, then 2 seconds. Observe real updates and corresponding saved timestamps. Confirm a tab switch does not start a second timer. Restore the test file afterwards.
 
+## Windows rendering review
+
+A Windows runner rendered the initial screens. The header action stretched vertically, the device table competed with the tiles for height, and the control button margins were taller than the table rows.
+
+The header is now compact. Live sensor cards use the available dashboard height, with all 12 devices retained in an expandable detail table and the five actuator controls on their own tab. Control rows have enough height for the buttons. These are renderer observations, not participant feedback.
+
 ## Remaining usability testing
 
 No classroom observations have been invented. Use HF-71 for the five tasks. Add actual participant issues and fixes here after HF-83 and HF-84. This PR is not evidence that the final feedback round or HF-85 acceptance is complete.

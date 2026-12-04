@@ -7,6 +7,7 @@
  * Displays the latest reading from each HydroFlow device, grouped by module.
  */
 
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -22,6 +23,8 @@ namespace HydroFlow.UI
     {
         // One row per device ID, grouped by module. A new reading updates that device's row.
         private readonly DashboardReadings _dashboard = new();
+        private readonly HashSet<string> _sensorIds = new();
+        private readonly ICollectionView _tileView;
 
         // IMessageBus has no Unsubscribe, so packets that arrive after the window closes are ignored.
         private bool _isClosed;
@@ -46,9 +49,13 @@ namespace HydroFlow.UI
             ReadingsGrid.ItemsSource = view;
 
             // HF-97: one tile per device in the tiles slot, and the health text in the header.
+            var tileSource = new CollectionViewSource { Source = _dashboard.Rows };
+            _tileView = tileSource.View;
+            _tileView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DashboardRow.Module)));
+            _tileView.Filter = row => row is DashboardRow device && _sensorIds.Contains(device.DeviceId);
             var tiles = new ItemsControl
             {
-                ItemsSource = view,
+                ItemsSource = _tileView,
                 ItemTemplate = (DataTemplate)FindResource("DeviceTileTemplate")
             };
             tiles.GroupStyle.Add(new GroupStyle
@@ -78,6 +85,8 @@ namespace HydroFlow.UI
 
             // All registered devices are listed right away, then fill in as readings arrive.
             _dashboard.AddDevices(simulation.Sensors.Cast<Device>().Concat(simulation.Actuators));
+            _sensorIds.UnionWith(simulation.Sensors.Select(sensor => sensor.DeviceId));
+            _tileView.Refresh();
 
             ShowReadingsFrom(simulation.Bus);
 

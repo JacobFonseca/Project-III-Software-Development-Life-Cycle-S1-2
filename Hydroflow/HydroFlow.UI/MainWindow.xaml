@@ -35,50 +35,56 @@
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0" Margin="0,0,0,12">
             <Button x:Name="DiagnosticsButton" DockPanel.Dock="Right" Content="Event history"
-                    Padding="12,6" Click="DiagnosticsButton_Click" />
-            <StackPanel>
-                <TextBlock Text="HydroFlow" Foreground="{StaticResource AccentBrush}" FontSize="28" FontWeight="SemiBold" />
-                <TextBlock Text="Hydroponic monitoring" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,8" />
-                <TextBlock x:Name="HealthText" Text="{Binding HealthText, StringFormat=Current device status: {0}}" FontSize="18">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasActiveAlerts}" Value="True">
-                                    <Setter Property="Foreground" Value="{StaticResource AlarmBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                <TextBlock x:Name="ReadingsSummaryText" Text="Waiting for device readings" Margin="0,4,0,0" />
-                <TextBlock x:Name="AcknowledgementText" Text="No events awaiting acknowledgement" Margin="0,4,0,4" />
-                <WrapPanel>
-                    <TextBlock Text="● Normal" Foreground="{StaticResource AccentBrush}" Margin="0,0,16,0" />
-                    <TextBlock Text="▲ Warning" Foreground="{StaticResource WarningBrush}" Margin="0,0,16,0" />
-                    <TextBlock Text="! Alarm" Foreground="{StaticResource AlarmBrush}" />
-                </WrapPanel>
-            </StackPanel>
+                    VerticalAlignment="Center" Padding="12,6" Margin="16,0,0,0" Click="DiagnosticsButton_Click" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="HydroFlow" Foreground="{StaticResource AccentBrush}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Text="Hydroponic monitoring" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="20,0,0,0">
+                    <TextBlock x:Name="HealthText" Text="{Binding HealthText, StringFormat=Current device status: {0}}" FontSize="16">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasActiveAlerts}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource AlarmBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="ReadingsSummaryText" Text="Waiting for device readings" FontSize="12" Margin="0,4,0,0" />
+                    <TextBlock x:Name="AcknowledgementText" Text="No events awaiting acknowledgement" FontSize="12" Margin="0,4,0,4" />
+                    <WrapPanel>
+                        <TextBlock Text="● Normal" Foreground="{StaticResource AccentBrush}" Margin="0,0,16,0" />
+                        <TextBlock Text="▲ Warning" Foreground="{StaticResource WarningBrush}" Margin="0,0,16,0" />
+                        <TextBlock Text="! Alarm" Foreground="{StaticResource AlarmBrush}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Grid>
         </DockPanel>
 
         <!-- Alarms remain visible whichever tab the operator is using. -->
-        <ScrollViewer Grid.Row="1" MaxHeight="150" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+        <ScrollViewer Grid.Row="1" MaxHeight="100" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
             <ContentControl x:Name="AlarmBannerSlot" />
         </ScrollViewer>
 
         <!-- One instance of each view. Tab changes do not start another simulation. -->
         <TabControl x:Name="MainTabs" Grid.Row="2">
             <TabItem Header="Dashboard">
-                <Grid Margin="8">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="2*" />
-                        <RowDefinition Height="3*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
+                    <StackPanel>
+                        <TextBlock Text="Live sensors" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0" />
+                        <TextBlock Text="Power controls are on the Controls tab. All 12 devices are listed in device details below."
+                                   Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,4" />
                         <ContentControl x:Name="DeviceTilesSlot" />
-                    </ScrollViewer>
-                    <DataGrid x:Name="ReadingsGrid" Grid.Row="1" Margin="0,12,0,0"
+                        <Expander Header="All device details (12 devices)" Margin="0,12,0,0">
+                    <DataGrid x:Name="ReadingsGrid" Height="290" Margin="0,8,0,0"
                               AutoGenerateColumns="False" IsReadOnly="True"
                               CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
                               HeadersVisibility="Column" SelectionMode="Single">
@@ -100,8 +106,10 @@
                             <DataGridTextColumn Header="Last updated" Binding="{Binding LastUpdatedLocal, StringFormat={}{0:h:mm:ss tt}, TargetNullValue=Waiting}" Width="1.3*" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock x:Name="EmptyMessage" Grid.Row="2" Margin="0,8,0,0" Text="Waiting for device readings." />
-                </Grid>
+                        </Expander>
+                        <TextBlock x:Name="EmptyMessage" Margin="0,8,0,0" Text="Waiting for device readings." />
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
             <TabItem Header="Controls">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
