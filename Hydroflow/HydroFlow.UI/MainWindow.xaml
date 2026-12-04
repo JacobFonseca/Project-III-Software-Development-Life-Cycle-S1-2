@@ -35,7 +35,24 @@
             <StackPanel>
                 <TextBlock Text="HydroFlow" FontSize="26" FontWeight="SemiBold" />
                 <TextBlock Text="Hydroponic monitoring" Margin="0,2,0,8" />
-                <TextBlock x:Name="HealthText" Text="{Binding HealthText}" FontSize="18" />
+                <TextBlock x:Name="HealthText" Text="{Binding HealthText, StringFormat=Current device status: {0}}" FontSize="18">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="#2E7D32" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasActiveAlerts}" Value="True">
+                                    <Setter Property="Foreground" Value="#C62828" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock x:Name="AcknowledgementText" Text="No events awaiting acknowledgement" Margin="0,4,0,4" />
+                <WrapPanel>
+                    <TextBlock Text="● Normal" Foreground="#2E7D32" Margin="0,0,16,0" />
+                    <TextBlock Text="▲ Warning" Foreground="#9A6700" Margin="0,0,16,0" />
+                    <TextBlock Text="! Alarm" Foreground="#C62828" />
+                </WrapPanel>
             </StackPanel>
         </DockPanel>
 

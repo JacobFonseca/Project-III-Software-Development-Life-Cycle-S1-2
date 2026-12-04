@@ -25,6 +25,7 @@ namespace HydroFlow.UI
 
         // IMessageBus has no Unsubscribe, so packets that arrive after the window closes are ignored.
         private bool _isClosed;
+        private AlarmTracker? _alarmTracker;
 
         // The window owns the only tick loop, because Simulation has no timer of its own.
         private DispatcherTimer? _timer;
@@ -73,9 +74,11 @@ namespace HydroFlow.UI
             ShowReadingsFrom(simulation.Bus);
 
             // HF-67: show active alarms from the Alarm packets on the same bus.
-            var tracker = new AlarmTracker(simulation.Bus);
+            _alarmTracker = new AlarmTracker(simulation.Bus);
+            _alarmTracker.Changed += UpdateAcknowledgementCount;
             var banner = new AlarmBanner();
-            banner.Initialize(tracker);
+            banner.Initialize(_alarmTracker);
+            UpdateAcknowledgementCount();
             AlarmBannerSlot.Content = banner;
 
             // HF-64: actuator control panel (Kadeema) in its slot, so the operator can switch devices ON and OFF.
@@ -147,6 +150,20 @@ namespace HydroFlow.UI
         /*
          * Purpose: Select the existing event history tab.
          */
+        private void UpdateAcknowledgementCount()
+        {
+            if (_isClosed)
+                return;
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.InvokeAsync(UpdateAcknowledgementCount);
+                return;
+            }
+            int count = _alarmTracker?.Active.Count ?? 0;
+            AcknowledgementText.Text = count == 0 ? "No events awaiting acknowledgement" :
+                $"{count} event{(count == 1 ? "" : "s")} awaiting acknowledgement";
+        }
+
         private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
         {
             MainTabs.SelectedIndex = 2;
@@ -159,6 +176,8 @@ namespace HydroFlow.UI
         {
             _isClosed = true;
             _timer?.Stop();
+            if (_alarmTracker is not null)
+                _alarmTracker.Changed -= UpdateAcknowledgementCount;
         }
     }
 }
