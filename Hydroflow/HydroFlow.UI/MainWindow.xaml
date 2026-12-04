@@ -1,4 +1,4 @@
-﻿<!--
+<!--
     File: MainWindow.xaml
     Author: Jacob Fonseca
     Project: HydroFlow SCADA
@@ -24,77 +24,71 @@
         </ItemsPanelTemplate>
     </Window.Resources>
     <Grid Margin="12">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-
-        <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="False">
-            <!-- HF-63: opens the logger diagnostics view in its own window. -->
-            <Button x:Name="DiagnosticsButton" DockPanel.Dock="Right" Content="Logger diagnostics"
-                    Padding="10,2" VerticalAlignment="Center" Click="DiagnosticsButton_Click" />
-
-            <TextBlock Text="Latest device readings" FontSize="18" FontWeight="SemiBold" />
-
-            <!-- HF-97: system health, "All normal" or "N alerts". -->
-            <TextBlock x:Name="HealthText" Text="{Binding HealthText}" FontSize="18" Margin="16,0,0,0">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Foreground" Value="#2E7D32" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasActiveAlerts}" Value="True">
-                                <Setter Property="Foreground" Value="#C62828" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <Button x:Name="DiagnosticsButton" DockPanel.Dock="Right" Content="Event history"
+                    Padding="12,6" Click="DiagnosticsButton_Click" />
+            <StackPanel>
+                <TextBlock Text="HydroFlow" FontSize="26" FontWeight="SemiBold" />
+                <TextBlock Text="Hydroponic monitoring" Margin="0,2,0,8" />
+                <TextBlock x:Name="HealthText" Text="{Binding HealthText}" FontSize="18" />
+            </StackPanel>
         </DockPanel>
 
-        <!-- HF-57: empty slots for the team's UserControls. Each owner's control is placed here from code. -->
-        <!-- Alarm banner (Afsana, HF-67). -->
-        <ContentControl x:Name="AlarmBannerSlot" Grid.Row="1" />
+        <!-- Alarms remain visible whichever tab the operator is using. -->
+        <ScrollViewer Grid.Row="1" MaxHeight="150" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+            <ContentControl x:Name="AlarmBannerSlot" />
+        </ScrollViewer>
 
-        <!-- Device tiles (Jacob, HF-97). -->
-        <ContentControl x:Name="DeviceTilesSlot" Grid.Row="2" Margin="0,0,0,8" />
-
-        <!-- Control panel (Kadeema, HF-64). -->
-        <ContentControl x:Name="ControlPanelSlot" Grid.Row="0" Grid.RowSpan="5" Grid.Column="1" Margin="12,0,0,0" />
-
-        <!-- Read-only: one row per device ID, grouped by module (HF-59), refreshed when that device publishes. -->
-        <DataGrid x:Name="ReadingsGrid" Grid.Row="3"
-                  AutoGenerateColumns="False" IsReadOnly="True"
-                  CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
-                  HeadersVisibility="Column" SelectionMode="Single">
-            <DataGrid.GroupStyle>
-                <GroupStyle>
-                    <GroupStyle.HeaderTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="4,8,0,2" />
-                        </DataTemplate>
-                    </GroupStyle.HeaderTemplate>
-                </GroupStyle>
-            </DataGrid.GroupStyle>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Device ID" Binding="{Binding DeviceId}" Width="*" />
-                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.5*" />
-                <DataGridTextColumn Header="Value" Binding="{Binding Value, StringFormat={}{0:0.##}}" Width="*" />
-                <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="*" />
-                <!-- HF-97: the device's current status from the controller, same as its tile. -->
-                <DataGridTextColumn Header="Status" Binding="{Binding AlertStatus}" Width="*" />
-                <DataGridTextColumn Header="Last updated" Binding="{Binding LastUpdatedLocal, StringFormat={}{0:h:mm:ss tt}, TargetNullValue=Waiting}" Width="*" />
-            </DataGrid.Columns>
-        </DataGrid>
-
-        <TextBlock x:Name="EmptyMessage" Grid.Row="4" Margin="0,8,0,0"
-                   Text="Waiting for device readings." Foreground="Gray" />
+        <!-- One instance of each view. Tab changes do not start another simulation. -->
+        <TabControl x:Name="MainTabs" Grid.Row="2">
+            <TabItem Header="Dashboard">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="2*" />
+                        <RowDefinition Height="3*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ContentControl x:Name="DeviceTilesSlot" />
+                    </ScrollViewer>
+                    <DataGrid x:Name="ReadingsGrid" Grid.Row="1" Margin="0,12,0,0"
+                              AutoGenerateColumns="False" IsReadOnly="True"
+                              CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False"
+                              HeadersVisibility="Column" SelectionMode="Single">
+                        <DataGrid.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="4,8,0,2" />
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </DataGrid.GroupStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Device ID" Binding="{Binding DeviceId}" Width="*" />
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.5*" />
+                            <DataGridTextColumn Header="Value" Binding="{Binding Value, StringFormat={}{0:0.##}}" Width="*" />
+                            <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="*" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding AlertStatus}" Width="*" />
+                            <DataGridTextColumn Header="Last updated" Binding="{Binding LastUpdatedLocal, StringFormat={}{0:h:mm:ss tt}, TargetNullValue=Waiting}" Width="1.3*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="EmptyMessage" Grid.Row="2" Margin="0,8,0,0" Text="Waiting for device readings." />
+                </Grid>
+            </TabItem>
+            <TabItem Header="Controls">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                    <ContentControl x:Name="ControlPanelSlot" />
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Event history">
+                <local:LoggerDiagnosticsView x:Name="EventHistoryView" />
+            </TabItem>
+        </TabControl>
     </Grid>
 </Window>
