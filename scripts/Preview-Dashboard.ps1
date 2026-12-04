@@ -18,7 +18,16 @@ $source = [System.Func[string, HydroFlow.Core.IDataSource]] {
 }
 $simulation = [HydroFlow.Devices.Simulation]::new($source)
 $controller = [HydroFlow.Controller.SCADAController]::new($simulation.Bus)
-$window = [HydroFlow.UI.MainWindow]::new()
+Write-Host "Theme resources present: $($app.Resources.Contains('AccentBrush'))"
+try { $window = [HydroFlow.UI.MainWindow]::new() }
+catch {
+    $failure = $_.Exception
+    while ($null -ne $failure) {
+        Write-Host $failure.ToString()
+        $failure = $failure.InnerException
+    }
+    throw
+}
 $window.Start($simulation, 0.5)
 $window.Show()
 for ($i = 0; $i -lt 12; $i++) { $simulation.Tick() }
