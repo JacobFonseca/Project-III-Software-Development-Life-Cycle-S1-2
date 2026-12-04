@@ -7,7 +7,6 @@ $folder = (Resolve-Path $folder).Path
 Get-ChildItem $folder -Filter '*.dll' | ForEach-Object {
     try { [void][System.Reflection.Assembly]::LoadFrom($_.FullName) } catch [System.BadImageFormatException] { }
 }
-[System.Windows.Application]::ResourceAssembly = [System.Reflection.Assembly]::LoadFrom((Join-Path $folder 'HydroFlow.UI.dll'))
 $app = [HydroFlow.UI.App]::new()
 $app.InitializeComponent()
 $app.ShutdownMode = [System.Windows.ShutdownMode]::OnExplicitShutdown
