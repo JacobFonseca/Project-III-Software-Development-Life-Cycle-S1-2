@@ -12,7 +12,7 @@
         <TextBlock Text="Choose ON or OFF for a device. LED intensity and colour are set below. Automatic fan and refill behaviour still apply."
                    TextWrapping="Wrap" Margin="0,0,0,12" MaxWidth="800" HorizontalAlignment="Left" />
 
-        <DataGrid x:Name="ActuatorGrid"
+        <DataGrid x:Name="ActuatorGrid" RowHeight="56"
                   AutoGenerateColumns="False"
                   CanUserAddRows="False"
                   IsReadOnly="True">
