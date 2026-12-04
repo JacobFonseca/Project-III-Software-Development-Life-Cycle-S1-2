@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using HydroFlow.Core;
@@ -10,6 +10,7 @@ namespace HydroFlow.UI;
 public partial class ControlPanel : UserControl
 {
     private ActuatorControlService? _controlService;
+    private LEDLightController? _light;
 
     public ControlPanel()
     {
@@ -27,6 +28,8 @@ public partial class ControlPanel : UserControl
             simulation.Actuators,
             simulation.Bus);
 
+        _light = simulation.Actuators.OfType<LEDLightController>().SingleOrDefault();
+        UpdateLedColor();
         ActuatorGrid.ItemsSource = simulation.Actuators;
 
         simulation.Bus.Subscribe(OnPacketReceived);
@@ -44,6 +47,28 @@ public partial class ControlPanel : UserControl
         }
 
         ActuatorGrid.Items.Refresh();
+    }
+
+    private void UpdateLedColor()
+    {
+        LedColorText.Text = _light is null ? "LED light unavailable" : $"Current colour: {_light.Color}";
+    }
+
+    private void ApplyColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_controlService is null || _light is null)
+            return;
+
+        try
+        {
+            var color = LedColorChoice.SelectedIndex == 1 ? LedColor.White : LedColor.Green;
+            CommandMessage.Text = _controlService.SetLedColor(_light.DeviceId, color);
+            UpdateLedColor();
+        }
+        catch (ArgumentException ex)
+        {
+            CommandMessage.Text = ex.Message;
+        }
     }
 
     private void OnButton_Click(object sender, RoutedEventArgs e)
