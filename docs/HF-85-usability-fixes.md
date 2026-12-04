@@ -21,3 +21,7 @@ The header is now compact. Live sensor cards use the available dashboard height,
 ## Remaining usability testing
 
 No classroom observations have been invented. Use HF-71 for the five tasks. Add actual participant issues and fixes here after HF-83 and HF-84. This PR is not evidence that the final feedback round or HF-85 acceptance is complete.
+
+## Requested reference layout
+
+Jacob requested the compact dark overview from the design image. The overview now has four module panels, a power control rail and an event history preview. Trends remain available inside each module. The same control and history instances move into the full tabs, preserving LED input and history filter state without adding subscriptions. At narrow widths the controls stack below the module panels. The full 12-device detail table is on the Controls tab.

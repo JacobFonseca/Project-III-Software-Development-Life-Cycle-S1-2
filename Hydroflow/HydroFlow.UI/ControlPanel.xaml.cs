@@ -32,7 +32,8 @@ public partial class ControlPanel : UserControl
             PanelTitle.Text = value ? "Actuator controls" : "Device controls";
             PanelTitle.FontSize = value ? 17 : 20;
             PanelRoot.Margin = new Thickness(value ? 10 : 15);
-            ActuatorGrid.RowHeight = value ? 44 : 56;
+            ActuatorGrid.RowHeight = value ? 40 : 56;
+            ActuatorGrid.ColumnHeaderHeight = value ? 30 : 38;
             CommandMessage.FontSize = value ? 11 : 13;
         }
     }

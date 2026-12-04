@@ -218,8 +218,8 @@ namespace HydroFlow.UI
         {
             if (OverviewControlsCard is null)
                 return;
-            bool narrow = e.NewSize.Width < 1000;
-            OverviewBody.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(360);
+            bool narrow = e.NewSize.Width < 820;
+            OverviewBody.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(320);
             Grid.SetColumn(OverviewControlsCard, narrow ? 0 : 1);
             Grid.SetRow(OverviewControlsCard, narrow ? 1 : 0);
             SensorPanels.Margin = narrow ? new Thickness(0) : new Thickness(0, 0, 12, 0);
