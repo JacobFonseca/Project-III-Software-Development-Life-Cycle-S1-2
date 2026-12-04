@@ -13,6 +13,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:HydroFlow.UI"
         mc:Ignorable="d"
+        Style="{StaticResource {x:Type Window}}"
         Title="HydroFlow SCADA" Height="860" Width="1280" MinHeight="650" MinWidth="900">
     <Window.Resources>
         <!-- HF-97: each device row is drawn as a DeviceTile in the tiles slot. -->
