@@ -90,32 +90,10 @@ namespace HydroFlow.Controller
             }
 
             // Automatically control the water valve.
-            if (packet.DeviceId == "WL-01")
-            {
-                ControlWaterRefill(newStatus);
-            }
+
         }
 
-        private void ControlWaterRefill(DeviceStatus status)
-        {
-            // Automatic refill requires a valve and command invoker.
-            if (invoker == null || waterValve == null)
-                return;
-
-            // Open the valve when the water level is too low.
-            if (status == DeviceStatus.Normal && !waterValve.IsOn)
-            {
-                invoker.Run(new ActuatorCommand(
-                    waterValve, true, 1));
-            }
-
-            // Close the valve when the water level returns to normal.
-            else if (status == DeviceStatus.Normal && waterValve.IsOn)
-            {
-                invoker.Run(new ActuatorCommand(
-                    waterValve, false, 0));
-            }
-        }
+        
 
         private DeviceStatus CheckStatus(TelemetryPacket packet)
         {

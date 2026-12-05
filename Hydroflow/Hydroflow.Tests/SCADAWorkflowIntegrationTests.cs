@@ -340,26 +340,33 @@ namespace Hydroflow.Tests
             Assert.AreEqual(2, CountCommands("FAN-01"));
         }
 
-        // WF-18: Alarm direction changes are published.
+        // WF-18: A LOW alarm followed by a HIGH alarm
+        // publishes a second Alarm packet.
         [TestMethod]
         public void WF18_AlarmDirectionChanges_NewAlarmPublished()
         {
-            // Act
+            // Arrange: Publish a LOW pH alarm.
             PublishReading("PH-01", 5.2, "pH");
+
+            var firstAlarms = _packets.Where(p =>
+                p.Type == "Alarm" &&
+                p.DeviceId == "PH-01").ToList();
+
+            Assert.AreEqual(1, firstAlarms.Count);
+            Assert.AreEqual(DeviceStatus.Alarm, firstAlarms[0].Status);
+            Assert.AreEqual("ALARM: pH LOW", firstAlarms[0].Message);
+
+            // Act: Change directly from LOW to HIGH.
             PublishReading("PH-01", 7.5, "pH");
 
-            // Assert
+            // Assert: A second Alarm packet must be published.
             var alarms = _packets.Where(p =>
                 p.Type == "Alarm" &&
                 p.DeviceId == "PH-01").ToList();
 
             Assert.AreEqual(2, alarms.Count);
-
-            Assert.AreEqual(
-                "ALARM: pH LOW", alarms[0].Message);
-
-            Assert.AreEqual(
-                "ALARM: pH HIGH", alarms[1].Message);
+            Assert.AreEqual(DeviceStatus.Alarm, alarms[1].Status);
+            Assert.AreEqual("ALARM: pH HIGH", alarms[1].Message);
         }
 
         // WF-19: Multiple devices respond independently.

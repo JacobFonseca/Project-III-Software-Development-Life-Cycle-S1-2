@@ -31,6 +31,12 @@ namespace HydroFlow.UI
         // US-6: low water level opens the valve.
         private RefillAutomation? _refill;
 
+        // HF-80: automatic nutrient dosing.
+private NutrientAutomation? _nutrient;
+
+// HF-80: automatic pH dosing.
+private PhAutomation? _ph;
+
         /*
          * Purpose: Create the simulation from the copied data files and show the monitoring window.
          */
@@ -56,6 +62,20 @@ namespace HydroFlow.UI
             // US-6: water level alarms open and close VLV-01 through the Command pattern.
             var valve = simulation.Actuators.First(a => a.DeviceId == "VLV-01");
             _refill = new RefillAutomation(simulation.Bus, invoker, valve);
+
+            // HF-80: automatic nutrient dosing.
+            var nutrientPump = simulation.Actuators.First(
+                a => a.DeviceId == "NUT-01");
+
+            _nutrient = new NutrientAutomation(
+                simulation.Bus, invoker, nutrientPump);
+
+            // HF-80: automatic pH dosing.
+            var phPump = simulation.Actuators.First(
+                a => a.DeviceId == "PHP-01");
+
+            _ph = new PhAutomation(
+                simulation.Bus, invoker, phPump);
 
             // HF-63: the window's diagnostics view reads from the same logger.
             var window = new MainWindow { Logger = _logger };
