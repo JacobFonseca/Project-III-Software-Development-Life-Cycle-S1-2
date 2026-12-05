@@ -129,16 +129,12 @@ public partial class ControlPanel : UserControl
         }
     }
 
-    private void OnButton_Click(object sender, RoutedEventArgs e)
+    private void PowerSwitch_Click(object sender, RoutedEventArgs e)
     {
-        ExecuteCommand(sender, true);
+        // The switch always flips the device's real state, so it can never get out of step with the simulation.
+        if (sender is Button { DataContext: Actuator actuator })
+            ExecuteCommand(sender, !actuator.IsOn);
     }
-
-    private void OffButton_Click(object sender, RoutedEventArgs e)
-    {
-        ExecuteCommand(sender, false);
-    }
-
     private void ExecuteCommand(object sender, bool on)
     {
         if (_controlService == null)

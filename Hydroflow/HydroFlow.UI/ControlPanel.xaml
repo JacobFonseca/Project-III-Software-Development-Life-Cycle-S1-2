@@ -3,28 +3,33 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <UserControl.Resources>
-        <Style x:Key="PowerOnButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Style x:Key="PowerSwitch" TargetType="Button">
             <Setter Property="Width" Value="48" />
-            <Setter Property="MinHeight" Value="30" />
-            <Setter Property="Padding" Value="4" />
-            <Setter Property="Margin" Value="3,0" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsOn}" Value="True">
-                    <Setter Property="Background" Value="#2E7D32" />
-                    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="PowerOffButton" TargetType="Button" BasedOn="{StaticResource PowerOnButton}">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsOn}" Value="True">
-                    <Setter Property="Background" Value="{StaticResource RaisedBrush}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding IsOn}" Value="False">
-                    <Setter Property="Background" Value="#43505A" />
-                </DataTrigger>
-            </Style.Triggers>
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Track" CornerRadius="12" Background="#43505A"
+                            BorderBrush="{StaticResource LineBrush}" BorderThickness="1" />
+                            <Ellipse x:Name="Knob" Width="18" Height="18" Fill="White"
+                             HorizontalAlignment="Left" Margin="3,0,0,0" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="#2E7D32" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Knob" Property="Margin" Value="0,0,3,0" />
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </UserControl.Resources>
     <StackPanel x:Name="PanelRoot" Margin="15">
@@ -38,7 +43,7 @@
                    Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
         </DockPanel>
 
-        <TextBlock x:Name="ControlInstructions" Text="Choose ON or OFF for a device. LED intensity and colour are set below. Automatic fan and refill behaviour still apply."
+        <TextBlock x:Name="ControlInstructions" Text="Use a switch to turn a device on or off. LED intensity and colour are set below. Automatic fan and refill behaviour still apply."
                    TextWrapping="Wrap" Margin="0,0,0,12" MaxWidth="800" HorizontalAlignment="Left" />
 
         <DataGrid x:Name="ActuatorGrid" RowHeight="56"
@@ -55,44 +60,30 @@
                 <DataGridTextColumn x:Name="RequestedSettingColumn" Header="Requested setting" Binding="{Binding Setting, StringFormat={}{0:0.##}}" Width="130" />
                 <DataGridTextColumn x:Name="UnitColumn" Header="Unit" Binding="{Binding Unit}" Width="90" />
 
-                <DataGridTemplateColumn Header="Power" Width="55">
+                <DataGridTemplateColumn Header="Power" Width="110">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <TextBlock>
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="OFF"/>
-                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-                                        <Setter Property="FontWeight" Value="Bold"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsOn}" Value="True">
-                                                <Setter Property="Text" Value="ON"/>
-                                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-
-                <DataGridTemplateColumn Header="Controls" Width="116">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="ON" Style="{StaticResource PowerOnButton}"
-                                        AutomationProperties.Name="{Binding Name, StringFormat=Turn {0} on}"
-                                        Click="OnButton_Click"/>
-
-                                <Button Content="OFF" Style="{StaticResource PowerOffButton}"
-                                        AutomationProperties.Name="{Binding Name, StringFormat=Turn {0} off}"
-                                        Click="OffButton_Click"/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource PowerSwitch}" Click="PowerSwitch_Click"
+                        AutomationProperties.Name="{Binding Name, StringFormat=Turn {0} on or off}" />
+                                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="Bold" MinWidth="26">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="OFF" />
+                                            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                                    <Setter Property="Text" Value="ON" />
+                                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-
             </DataGrid.Columns>
         </DataGrid>
 
