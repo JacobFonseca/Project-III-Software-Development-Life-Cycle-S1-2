@@ -1,0 +1,45 @@
+﻿<Window x:Class="HydroFlow.UI.HostControlsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource {x:Type Window}}"
+        Title="HydroFlow Demo Controls" Width="320" SizeToContent="Height"
+        ResizeMode="NoResize" ShowInTaskbar="False">
+    <StackPanel>
+        <Border Background="{StaticResource RaisedBrush}" Padding="14,10">
+            <StackPanel>
+                <TextBlock Text="Demo controls" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Host only - do not show to testers" FontSize="11"
+                           Foreground="{StaticResource MutedBrush}" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Margin="14">
+            <TextBlock Text="SCENARIOS" FontSize="11" FontWeight="SemiBold"
+                       Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6" />
+            <Button Content="pH too high (7.1)" Tag="PH-01:7.1" Click="PresetButton_Click"
+                    Background="#B3261E" Foreground="White" Padding="10,7" Margin="0,0,0,6" />
+            <Button Content="Humidity too high (80)" Tag="HUM-01:80" Click="PresetButton_Click"
+                    Background="#A9650B" Foreground="White" Padding="10,7" Margin="0,0,0,6" />
+            <Button Content="Water level low (20)" Tag="WL-01:20" Click="PresetButton_Click"
+                    Background="#1F5F8B" Foreground="White" Padding="10,7" Margin="0,0,0,14" />
+
+            <TextBlock Text="CUSTOM VALUE" FontSize="11" FontWeight="SemiBold"
+                       Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6" />
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="80" />
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="SensorBox" Margin="0,0,6,0" />
+                <TextBox x:Name="ValueBox" Grid.Column="1" Padding="4" VerticalContentAlignment="Center" />
+            </Grid>
+            <Button Content="Force this reading" Click="HoldButton_Click" Padding="10,6" Margin="0,0,0,14" />
+
+            <TextBlock Text="STATUS" FontSize="11" FontWeight="SemiBold"
+                       Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6" />
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,10" />
+            <Button Content="Back to normal (live data)" Click="ReleaseButton_Click"
+                    Background="#2E7D32" Foreground="White" Padding="10,8" />
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -11,6 +11,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
+using System.Windows.Input;
+
 using HydroFlow.Core;
 using HydroFlow.Controller.Dashboard;
 using HydroFlow.Devices;
@@ -18,7 +20,8 @@ using HydroFlow.Logging;
 
 namespace HydroFlow.UI
 {
-    public partial class MainWindow : Window
+
+        public partial class MainWindow : Window
     {
         // One row per device ID, grouped by module. A new reading updates that device's row.
         private readonly DashboardReadings _dashboard = new();
@@ -32,6 +35,10 @@ namespace HydroFlow.UI
 
         // The window owns the only tick loop, because Simulation has no timer of its own.
         private DispatcherTimer? _timer;
+
+        // HF-98: used by the host-only demo controls window.
+        private Simulation? _simulation;
+        private Window? _hostWindow;
 
         // HF-63: set by App. Null when hydroflow.db could not be opened.
         public SqliteTelemetryLogger? Logger { get; set; }
@@ -55,6 +62,13 @@ namespace HydroFlow.UI
             AlertBadge.DataContext = _dashboard;
             HealthText.DataContext = _dashboard;
             Closed += OnWindowClosed;
+
+            // HF-98: Ctrl+Shift+H opens the host controls. Testers are not told about it.
+            PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.H && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+                    OpenHostControls();
+            };
         }
 
         /*
@@ -64,6 +78,7 @@ namespace HydroFlow.UI
         public void Start(Simulation simulation, double pollingSeconds = AppSettings.DefaultPollingSeconds)
         {
             ArgumentNullException.ThrowIfNull(simulation);
+            _simulation = simulation;
             if (!double.IsFinite(pollingSeconds) || pollingSeconds < AppSettings.MinPollingSeconds
                 || pollingSeconds > AppSettings.MaxPollingSeconds)
                 throw new ArgumentOutOfRangeException(nameof(pollingSeconds), "Polling must be from 0.2 to 2 seconds.");
@@ -228,6 +243,19 @@ namespace HydroFlow.UI
         private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
         {
             MainTabs.SelectedIndex = 2;
+        }
+
+        /*
+        * Purpose: Open the host-only window that forces sensor readings for a UX test or demo.
+        */
+        private void OpenHostControls()
+        {
+            if (_simulation is null) return;
+            if (_hostWindow is not null) { _hostWindow.Activate(); return; }
+
+            _hostWindow = new HostControlsWindow(_simulation) { Owner = this };
+            _hostWindow.Closed += (_, _) => _hostWindow = null;
+            _hostWindow.Show();
         }
 
         /*
