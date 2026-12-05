@@ -11,12 +11,6 @@ namespace HydroFlow.UI
 
     public partial class AlarmBanner : UserControl
     {
-        private static readonly Brush Red = Frozen(0xC6, 0x28, 0x28);
-        private static readonly Brush Yellow = Frozen(0xF9, 0xA8, 0x25);
-        private static readonly Brush Green = Frozen(0x2E, 0x7D, 0x32);
-        private static readonly Brush White = Frozen(0xFF, 0xFF, 0xFF);
-        private static readonly Brush Black = Frozen(0x21, 0x21, 0x21);
-
         private AlarmTracker? _tracker;
 
         public AlarmBanner()
@@ -36,23 +30,25 @@ namespace HydroFlow.UI
             if (_tracker == null) return;
             var entries = _tracker.Active;
             AlarmList.ItemsSource = entries.Select(ToRow).ToList();
-
-            // One resolved row can use its own Dismiss button. Two or more get a "Dismiss all" shortcut.
-            DismissAllButton.Visibility = entries.Count(a => a.IsCleared) >= 2
-                ? Visibility.Visible : Visibility.Collapsed;
         }
+
+            
+        // Colours come from Theme.xaml, so the banner matches the rest of the dark theme.
+        private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
 
         private static AlarmRow ToRow(AlarmEntry a)
         {
             string time = a.Timestamp.ToLocalTime().ToString("HH:mm:ss");
 
             if (a.IsCleared)
-                return new AlarmRow(a.DeviceId,
-                    $"{time}  {a.Message}  (back to normal)", Green, White, "Dismiss");
+                return new AlarmRow(a.DeviceId, $"{time}  {a.Message}  (back to normal)",
+                    Res("NormalPanelBrush"), Res("AccentBrush"), "Dismiss");
 
             return a.Status == DeviceStatus.Alarm
-                ? new AlarmRow(a.DeviceId, $"{time}  {a.Message}", Red, White, "Acknowledge")
-                : new AlarmRow(a.DeviceId, $"{time}  {a.Message}", Yellow, Black, "Acknowledge");
+                ? new AlarmRow(a.DeviceId, $"{time}  {a.Message}",
+                    Res("AlarmPanelBrush"), Res("AlarmBrush"), "Acknowledge")
+                : new AlarmRow(a.DeviceId, $"{time}  {a.Message}",
+                    Res("WarningPanelBrush"), Res("WarningBrush"), "Acknowledge");
         }
 
         private void Acknowledge_Click(object sender, RoutedEventArgs e)
@@ -68,12 +64,6 @@ namespace HydroFlow.UI
             // Active returns a copy, so removing entries while looping is safe.
             foreach (var entry in _tracker.Active.Where(a => a.IsCleared))
                 _tracker.Acknowledge(entry.DeviceId);
-        }
-        private static Brush Frozen(byte r, byte g, byte b)
-        {
-            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-            brush.Freeze();
-            return brush;
         }
     }
 }

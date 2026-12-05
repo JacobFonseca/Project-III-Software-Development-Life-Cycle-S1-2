@@ -23,7 +23,22 @@
             <ItemsControl ItemsSource="{Binding Rows, ElementName=Root}" Margin="12,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border BorderBrush="#38454D" BorderThickness="0,0,0,1" Padding="0,6">
+                        <Border BorderThickness="0,0,0,1" Padding="6,6" CornerRadius="4">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="#38454D" />
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AlertStatus}" Value="Warning">
+                                            <Setter Property="Background" Value="{StaticResource WarningPanelBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding AlertStatus}" Value="Alarm">
+                                            <Setter Property="Background" Value="{StaticResource AlarmPanelBrush}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource AlarmBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" MinWidth="70" />
