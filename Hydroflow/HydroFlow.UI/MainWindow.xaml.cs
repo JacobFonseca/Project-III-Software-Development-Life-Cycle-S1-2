@@ -1,4 +1,4 @@
-﻿/*
+/*
  * File: MainWindow.xaml.cs
  * Author: Jacob Fonseca
  * Project: HydroFlow SCADA
@@ -22,15 +22,16 @@ namespace HydroFlow.UI
     {
         // One row per device ID, grouped by module. A new reading updates that device's row.
         private readonly DashboardReadings _dashboard = new();
+        private readonly HashSet<string> _sensorIds = new();
+        private ControlPanel? _controlPanel;
+        private LoggerDiagnosticsView? _historyView;
 
         // IMessageBus has no Unsubscribe, so packets that arrive after the window closes are ignored.
         private bool _isClosed;
+        private AlarmTracker? _alarmTracker;
 
         // The window owns the only tick loop, because Simulation has no timer of its own.
         private DispatcherTimer? _timer;
-
-        // HF-63: only one diagnostics window is open at a time.
-        private Window? _diagnosticsWindow;
 
         // HF-63: set by App. Null when hydroflow.db could not be opened.
         public SqliteTelemetryLogger? Logger { get; set; }
@@ -47,13 +48,11 @@ namespace HydroFlow.UI
             view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DashboardRow.Module)));
             ReadingsGrid.ItemsSource = view;
 
-            // HF-97: one tile per device in the tiles slot, and the health text in the header.
-            DeviceTilesSlot.Content = new ItemsControl
-            {
-                ItemsSource = _dashboard.Rows,
-                ItemTemplate = (DataTemplate)FindResource("DeviceTileTemplate"),
-                ItemsPanel = (ItemsPanelTemplate)FindResource("DeviceTilePanel")
-            };
+            _controlPanel = new ControlPanel();
+            _controlPanel.AdvancedControlsRequested += () => MainTabs.SelectedIndex = 1;
+            _historyView = new LoggerDiagnosticsView();
+            AttachViews();
+            AlertBadge.DataContext = _dashboard;
             HealthText.DataContext = _dashboard;
             Closed += OnWindowClosed;
         }
@@ -65,6 +64,9 @@ namespace HydroFlow.UI
         public void Start(Simulation simulation, double pollingSeconds = AppSettings.DefaultPollingSeconds)
         {
             ArgumentNullException.ThrowIfNull(simulation);
+            if (!double.IsFinite(pollingSeconds) || pollingSeconds < AppSettings.MinPollingSeconds
+                || pollingSeconds > AppSettings.MaxPollingSeconds)
+                throw new ArgumentOutOfRangeException(nameof(pollingSeconds), "Polling must be from 0.2 to 2 seconds.");
 
             // Only one tick loop may run.
             if (_timer is not null)
@@ -72,21 +74,28 @@ namespace HydroFlow.UI
 
             // All registered devices are listed right away, then fill in as readings arrive.
             _dashboard.AddDevices(simulation.Sensors.Cast<Device>().Concat(simulation.Actuators));
+            _sensorIds.UnionWith(simulation.Sensors.Select(sensor => sensor.DeviceId));
+            ClimatePanel.Rows = SensorRows(DeviceModules.Climate);
+            WaterPanel.Rows = SensorRows(DeviceModules.Water);
+            NutrientsPanel.Rows = SensorRows(DeviceModules.Nutrients);
+            LightingPanel.Rows = SensorRows(DeviceModules.Lighting);
+            DeviceCountText.Text = $"{_dashboard.Rows.Count} devices";
 
             ShowReadingsFrom(simulation.Bus);
 
             // HF-67: show active alarms from the Alarm packets on the same bus.
-            var tracker = new AlarmTracker(simulation.Bus);
+            _alarmTracker = new AlarmTracker(simulation.Bus);
+            _alarmTracker.Changed += UpdateAcknowledgementCount;
             var banner = new AlarmBanner();
-            banner.Initialize(tracker);
+            banner.Initialize(_alarmTracker);
+            UpdateAcknowledgementCount();
             AlarmBannerSlot.Content = banner;
 
             // HF-64: actuator control panel (Kadeema) in its slot, so the operator can switch devices ON and OFF.
-            var controlPanel = new ControlPanel();
-            controlPanel.Initialize(simulation);
-            ControlPanelSlot.Content = controlPanel;
+            _controlPanel!.Initialize(simulation);
+            _historyView!.ShowLogger(Logger);
 
-            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(pollingSeconds) };
             _timer.Tick += (_, _) => simulation.Tick();
             _timer.Start();
         }
@@ -123,7 +132,11 @@ namespace HydroFlow.UI
                 return;
 
             if (_dashboard.ApplyReading(packet))
+            {
                 EmptyMessage.Visibility = Visibility.Collapsed;
+                var latest = _dashboard.Rows.Max(r => r.LastUpdatedLocal);
+                ReadingsSummaryText.Text = $"Updated {latest:h:mm:ss tt}";
+            }
         }
 
         /*
@@ -147,30 +160,74 @@ namespace HydroFlow.UI
         }
 
         /*
-         * Purpose: Open the logger diagnostics view, or bring it to the front if it is already open.
+         * Purpose: Keep pending acknowledgements separate from current device alerts.
          */
-        private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
+        private void UpdateAcknowledgementCount()
         {
-            if (_diagnosticsWindow is not null)
+            if (_isClosed)
+                return;
+            if (!Dispatcher.CheckAccess())
             {
-                _diagnosticsWindow.Activate();
+                Dispatcher.InvokeAsync(UpdateAcknowledgementCount);
                 return;
             }
+            int count = _alarmTracker?.Active.Count ?? 0;
+            AcknowledgementText.Text = count == 0 ? "No events awaiting acknowledgement" :
+                $"{count} event{(count == 1 ? "" : "s")} awaiting acknowledgement";
+        }
 
-            var view = new LoggerDiagnosticsView();
-            view.ShowLogger(Logger);
+        private IEnumerable<DashboardRow> SensorRows(string module) =>
+            _dashboard.Rows.Where(row => row.Module == module && _sensorIds.Contains(row.DeviceId)).ToArray();
 
-            // Owned by this window, so it closes with the dashboard.
-            _diagnosticsWindow = new Window
+        private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            // ComboBox selection events also bubble through the tab control.
+            if (ReferenceEquals(e.Source, MainTabs))
+                AttachViews();
+        }
+
+        /*
+         * Purpose: Move the same controls and history between the overview and full tabs.
+         * State, filter selection and subscriptions are kept when the host changes.
+         */
+        private void AttachViews()
+        {
+            if (_controlPanel is null || _historyView is null)
+                return;
+
+            OverviewControlsSlot.Content = null;
+            ControlPanelSlot.Content = null;
+            OverviewHistorySlot.Content = null;
+            HistoryTabSlot.Content = null;
+            bool overview = MainTabs.SelectedIndex == 0;
+            _controlPanel.IsCompact = overview;
+            _historyView.IsCompact = overview;
+            if (overview)
             {
-                Title = "HydroFlow logger diagnostics",
-                Content = view,
-                Owner = this,
-                Width = 760,
-                Height = 480
-            };
-            _diagnosticsWindow.Closed += (_, _) => _diagnosticsWindow = null;
-            _diagnosticsWindow.Show();
+                OverviewControlsSlot.Content = _controlPanel;
+                OverviewHistorySlot.Content = _historyView;
+            }
+            else
+            {
+                ControlPanelSlot.Content = _controlPanel;
+                HistoryTabSlot.Content = _historyView;
+            }
+        }
+
+        private void OverviewBody_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (OverviewControlsCard is null)
+                return;
+            bool narrow = e.NewSize.Width < 820;
+            OverviewBody.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(320);
+            Grid.SetColumn(OverviewControlsCard, narrow ? 0 : 1);
+            Grid.SetRow(OverviewControlsCard, narrow ? 1 : 0);
+            SensorPanels.Margin = narrow ? new Thickness(0) : new Thickness(0, 0, 12, 0);
+        }
+
+        private void DiagnosticsButton_Click(object sender, RoutedEventArgs e)
+        {
+            MainTabs.SelectedIndex = 2;
         }
 
         /*
@@ -180,6 +237,9 @@ namespace HydroFlow.UI
         {
             _isClosed = true;
             _timer?.Stop();
+            if (_alarmTracker is not null)
+                _alarmTracker.Changed -= UpdateAcknowledgementCount;
         }
     }
 }
+
