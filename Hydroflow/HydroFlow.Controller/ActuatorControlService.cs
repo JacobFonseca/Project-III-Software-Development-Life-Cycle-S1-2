@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using HydroFlow.Core;
+using HydroFlow.Devices;
 
 namespace HydroFlow.Controller;
 
@@ -35,6 +36,19 @@ public class ActuatorControlService
 
         _invoker.Run(command);
 
+        return command.Description;
+    }
+
+    /*
+     * Purpose: Apply a colour command without changing the light's power or intensity.
+     */
+    public string SetLedColor(string deviceId, LedColor color)
+    {
+        if (!_actuators.TryGetValue(deviceId, out var actuator) || actuator is not LEDLightController light)
+            throw new ArgumentException("Choose an LED light.", nameof(deviceId));
+
+        var command = new LedColorCommand(light, color);
+        _invoker.Run(command);
         return command.Description;
     }
 
