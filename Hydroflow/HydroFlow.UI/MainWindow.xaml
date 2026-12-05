@@ -19,6 +19,9 @@
         <DataTemplate x:Key="DeviceTileTemplate">
             <local:DeviceTile />
         </DataTemplate>
+        <DataTemplate x:Key="ModuleHeaderTemplate">
+            <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,8" />
+        </DataTemplate>
         <ItemsPanelTemplate x:Key="DeviceTilePanel">
             <WrapPanel />
         </ItemsPanelTemplate>
@@ -47,6 +50,7 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
+                <TextBlock x:Name="ReadingsSummaryText" Text="Waiting for device readings" Margin="0,4,0,0" />
                 <TextBlock x:Name="AcknowledgementText" Text="No events awaiting acknowledgement" Margin="0,4,0,4" />
                 <WrapPanel>
                     <TextBlock Text="● Normal" Foreground="#2E7D32" Margin="0,0,16,0" />
