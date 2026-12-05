@@ -9,6 +9,7 @@
 
 using HydroFlow.Core;
 using HydroFlow.Devices;
+using System.Globalization; 
 
 namespace HydroFlow.Tests;
 
@@ -16,11 +17,11 @@ namespace HydroFlow.Tests;
 public class PARLightSensorIntegrationTests
 {
     /*
-     * Purpose: Confirm seven Tick calls publish readings that follow the sample file in order,
+     * Purpose: Confirm Tick calls publish readings that follow the sample file in order,
      * wrap back to the first value, and carry the expected packet details.
      */
     [TestMethod]
-    public void Tick_SampleFileSevenTimes_DeliversValuesInLoopingOrder()
+    public void Tick_SampleFile_DeliversValuesInLoopingOrder()
     {
         string path = Path.Combine(AppContext.BaseDirectory, "data", "par_light.txt");
         Assert.IsTrue(File.Exists(path), $"Sample data file was not copied to the test output: {path}");
@@ -31,10 +32,18 @@ public class PARLightSensorIntegrationTests
         bus.Subscribe(p => received.Add(p));
         var sensor = new PARLightSensor("PAR-01", "PAR Light Sensor", reader, bus);
 
-        for (int i = 0; i < 7; i++)
+        // Read the sample file so the test follows whatever values it holds.
+        var values = File.ReadAllLines(path)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(line => double.Parse(line.Trim(), CultureInfo.InvariantCulture))
+            .ToArray();
+
+        // Two extra ticks prove the reader wraps back to the first value.
+        int ticks = values.Length + 2;
+        for (int i = 0; i < ticks; i++)
             sensor.Tick();
 
-        var expectedValues = new[] { 450.0, 515.0, 400.0, 450.0, 515.0, 400.0, 450.0 };
+        var expectedValues = Enumerable.Range(0, ticks).Select(i => values[i % values.Length]).ToArray();
         CollectionAssert.AreEqual(expectedValues, received.Select(p => p.Value).ToArray());
 
         foreach (var packet in received)
