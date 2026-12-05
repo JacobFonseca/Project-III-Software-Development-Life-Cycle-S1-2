@@ -35,7 +35,7 @@
         <TextBlock x:Name="SummaryText" Grid.Row="1" TextWrapping="Wrap" />
 
         <!-- Only shown after a save has failed. -->
-        <TextBlock x:Name="ErrorText" Grid.Row="2" TextWrapping="Wrap" Foreground="#C62828" Margin="0,4,0,0" Visibility="Collapsed" />
+        <TextBlock x:Name="ErrorText" Grid.Row="2" TextWrapping="Wrap" Foreground="{StaticResource AlarmBrush}" Margin="0,4,0,0" Visibility="Collapsed" />
 
         <!-- Newest first. Limited to RecentLimit rows so a large database stays quick. -->
         <DataGrid x:Name="EntriesGrid" Grid.Row="3" Margin="0,8,0,0"

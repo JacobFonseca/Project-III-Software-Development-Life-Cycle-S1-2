@@ -33,12 +33,12 @@
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Text" Value="OFF"/>
-                                        <Setter Property="Foreground" Value="Gray"/>
+                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
                                         <Setter Property="FontWeight" Value="Bold"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsOn}" Value="True">
                                                 <Setter Property="Text" Value="ON"/>
-                                                <Setter Property="Foreground" Value="Green"/>
+                                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
