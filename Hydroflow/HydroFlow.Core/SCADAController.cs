@@ -111,60 +111,65 @@ namespace HydroFlow.Controller
             {
                 // pH
                 case "PH-01":
-                    if (value < 5.5 || value > 7.0)
+                    if (value < SensorThresholds.PhAlarmLow ||
+                        value > SensorThresholds.PhAlarmHigh)
                         return DeviceStatus.Alarm;
 
-                    if (value < 5.8 || value > 6.5)
+                    if (value < SensorThresholds.PhWarningLow ||
+                        value > SensorThresholds.PhWarningHigh)
                         return DeviceStatus.Warning;
 
                     return DeviceStatus.Normal;
 
                 // Water Temperature
                 case "WT-01":
-                    if (value < 15 || value > 27)
+                    if (value < SensorThresholds.WaterTempAlarmLow ||
+                        value > SensorThresholds.WaterTempAlarmHigh)
                         return DeviceStatus.Alarm;
 
-                    if (value > 25)
+                    if (value > SensorThresholds.WaterTempWarningHigh)
                         return DeviceStatus.Warning;
 
                     return DeviceStatus.Normal;
 
                 // Water Level
                 case "WL-01":
-                    if (value < 30)
+                    if (value < SensorThresholds.WaterLevelAlarm)
                         return DeviceStatus.Alarm;
 
-                    if (value < 40)
+                    if (value < SensorThresholds.WaterLevelWarning)
                         return DeviceStatus.Warning;
 
                     return DeviceStatus.Normal;
 
                 // Humidity
                 case "HUM-01":
-                    if (value > 75)
+                    if (value > SensorThresholds.HumidityAlarm)
                         return DeviceStatus.Alarm;
 
-                    if (value > 70)
+                    if (value > SensorThresholds.HumidityWarning)
                         return DeviceStatus.Warning;
 
                     return DeviceStatus.Normal;
 
                 // Air Temperature
                 case "AIR-01":
-                    if (value > 28)
+                    if (value > SensorThresholds.AirTempAlarm)
                         return DeviceStatus.Alarm;
 
-                    if (value > 26)
+                    if (value > SensorThresholds.AirTempWarning)
                         return DeviceStatus.Warning;
 
                     return DeviceStatus.Normal;
 
                 // Nutrient EC
                 case "EC-01":
-                    if (value < 1.0 || value > 2.6)
+                    if (value < SensorThresholds.EcAlarmLow ||
+                        value > SensorThresholds.EcAlarmHigh)
                         return DeviceStatus.Alarm;
 
-                    if (value < 1.5 || value > 2.2)
+                    if (value < SensorThresholds.EcWarningLow ||
+                        value > SensorThresholds.EcWarningHigh)
                         return DeviceStatus.Warning;
 
                     return DeviceStatus.Normal;
