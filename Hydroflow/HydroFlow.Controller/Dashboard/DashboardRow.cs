@@ -1,4 +1,4 @@
-﻿/*
+/*
  * File: DashboardRow.cs
  * Author: Jacob Fonseca
  * Project: HydroFlow SCADA
@@ -15,6 +15,7 @@ namespace HydroFlow.Controller.Dashboard;
 
 public class DashboardRow : INotifyPropertyChanged
 {
+    private readonly SensorTrendBuffer _trend;
     private double? _value;
     private string _unit;
     private DeviceStatus _status = DeviceStatus.Normal;
@@ -30,6 +31,7 @@ public class DashboardRow : INotifyPropertyChanged
             throw new ArgumentException("Device id is required.", nameof(deviceId));
 
         DeviceId = deviceId;
+        _trend = new SensorTrendBuffer(deviceId);
         Name = name ?? "";
         Module = module ?? DeviceModules.Other;
         _unit = unit ?? "";
@@ -38,6 +40,9 @@ public class DashboardRow : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string DeviceId { get; }
+    public IReadOnlyList<SensorTrendPoint> TrendPoints => _trend.Points;
+    public string TrendSummary => _trend.Points.Count < 2 ? "Waiting for trend readings" :
+        $"Last {_trend.Points.Count} readings | {_trend.Points[0].Timestamp.ToLocalTime():h:mm:ss tt} to {_trend.Points[^1].Timestamp.ToLocalTime():h:mm:ss tt} | min {_trend.Points.Min(p => p.Value):0.##}, max {_trend.Points.Max(p => p.Value):0.##} {Unit}";
     public string Name { get; }
     public string Module { get; }
 
@@ -87,6 +92,11 @@ public class DashboardRow : INotifyPropertyChanged
      */
     internal void ApplyReading(TelemetryPacket packet)
     {
+        if (_trend.Add(packet))
+        {
+            OnPropertyChanged(nameof(TrendPoints));
+            OnPropertyChanged(nameof(TrendSummary));
+        }
         Value = packet.Value;
         Unit = packet.Unit;
         Status = packet.Status;
@@ -117,3 +127,4 @@ public class DashboardRow : INotifyPropertyChanged
     private void OnPropertyChanged(string propertyName) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
+
