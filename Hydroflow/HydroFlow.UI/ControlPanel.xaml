@@ -63,6 +63,22 @@
             </DataGrid.Columns>
         </DataGrid>
 
+        <!-- HF-7: requested intensity and simulated feedback are labelled separately. -->
+        <GroupBox Header="LED intensity" Margin="0,12,0,0">
+            <StackPanel Margin="8">
+                <TextBlock x:Name="LedSettingText" Text="LED setting: waiting" TextWrapping="Wrap" />
+                <TextBlock x:Name="LedFeedbackText" Text="Feedback: waiting" Margin="0,4,0,8" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBox x:Name="LedIntensityInput" Text="80" MinWidth="70" Padding="6,4"
+                             AutomationProperties.Name="LED intensity from 0 to 100 percent" />
+                    <TextBlock Text="%" VerticalAlignment="Center" Margin="4,0,8,0" />
+                    <Button Content="Apply intensity" Padding="10,4" Click="ApplyIntensity_Click" />
+                </StackPanel>
+                <TextBlock Text="0 to 100%. Applying a setting keeps the current ON or OFF state. PAR lux comes from a separate sensor."
+                           TextWrapping="Wrap" MaxWidth="360" Margin="0,6,0,0" />
+            </StackPanel>
+        </GroupBox>
+
         <!-- HF-103: colour is independent of power and the sample feedback. -->
         <GroupBox Header="LED colour" Margin="0,12,0,0">
             <StackPanel Margin="8">
