@@ -1,4 +1,4 @@
-﻿<!--
+<!--
     File: LoggerDiagnosticsView.xaml
     Author: Jacob Fonseca
     Project: HydroFlow SCADA
@@ -20,7 +20,7 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,6">
             <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" Padding="10,2" Click="RefreshButton_Click" />
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Logger diagnostics" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="Event history" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <TextBlock Text="Show:" Margin="16,0,6,0" VerticalAlignment="Center" />
                 <ComboBox x:Name="FilterComboBox" SelectedIndex="0" MinWidth="110"
                           SelectionChanged="FilterComboBox_SelectionChanged">
@@ -51,5 +51,9 @@
                 <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*" />
             </DataGrid.Columns>
         </DataGrid>
+        <TextBlock x:Name="NoEventsText" Grid.Row="3" Text="No matching events yet."
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
+                   IsHitTestVisible="False" Margin="12" TextWrapping="Wrap" />
     </Grid>
 </UserControl>
+

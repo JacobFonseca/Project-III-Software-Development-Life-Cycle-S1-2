@@ -1,4 +1,4 @@
-﻿/*
+/*
  * File: LoggerDiagnosticsView.xaml.cs
  * Author: Jacob Fonseca
  * Project: HydroFlow SCADA
@@ -61,6 +61,7 @@ namespace HydroFlow.UI
             {
                 SummaryText.Text = "Logging is off. hydroflow.db could not be opened when the app started.";
                 EntriesGrid.ItemsSource = null;
+                NoEventsText.Visibility = Visibility.Collapsed;
                 return;
             }
 
@@ -80,11 +81,9 @@ namespace HydroFlow.UI
                 };
 
                 long rows = _logger.CountRows();
-                SummaryText.Text = $"{rows} rows saved in {_logger.DatabasePath}. " +
-                                   $"Showing the newest {RecentLimit} {description}.";
 
                 // Filter in the query before taking 50 rows. Refresh keeps the current selection.
-                EntriesGrid.ItemsSource = _logger.ReadRecent(RecentLimit, types)
+                var entries = _logger.ReadRecent(RecentLimit, types)
                     .Select(p => new
                     {
                         Time = p.Timestamp.ToLocalTime(),
@@ -94,10 +93,16 @@ namespace HydroFlow.UI
                         p.Message
                     })
                     .ToList();
+                EntriesGrid.ItemsSource = entries;
+                SummaryText.Text = $"{rows} packets saved. Showing {entries.Count} {description} (newest {RecentLimit} matching events).";
+                SummaryText.ToolTip = _logger.DatabasePath;
+                NoEventsText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             }
             catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or ObjectDisposedException)
             {
-                SummaryText.Text = "Could not read hydroflow.db: " + ex.Message;
+                SummaryText.Text = "Could not read event history: " + ex.Message;
+                EntriesGrid.ItemsSource = null;
+                NoEventsText.Visibility = Visibility.Collapsed;
             }
 
             int failed = _logger.FailedCount;
@@ -108,3 +113,4 @@ namespace HydroFlow.UI
         }
     }
 }
+
