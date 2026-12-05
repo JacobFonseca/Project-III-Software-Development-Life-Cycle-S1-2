@@ -73,7 +73,7 @@
         </Grid>
 
         <!-- The existing alarm control stays reachable from every tab. -->
-        <ScrollViewer Grid.Row="1" MaxHeight="54" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
+        <ScrollViewer Grid.Row="1" MaxHeight="96" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
             <ContentControl x:Name="AlarmBannerSlot" />
         </ScrollViewer>
 

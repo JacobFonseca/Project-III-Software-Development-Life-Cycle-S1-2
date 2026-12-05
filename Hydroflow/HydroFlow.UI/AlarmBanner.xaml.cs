@@ -7,7 +7,7 @@ using HydroFlow.Core;
 
 namespace HydroFlow.UI
 {
-    public record AlarmRow(string DeviceId, string Text, Brush Background, Brush Foreground);
+    public record AlarmRow(string DeviceId, string Text, Brush Background, Brush Foreground, string ButtonText);
 
     public partial class AlarmBanner : UserControl
     {
@@ -34,7 +34,12 @@ namespace HydroFlow.UI
         private void Refresh()
         {
             if (_tracker == null) return;
-            AlarmList.ItemsSource = _tracker.Active.Select(ToRow).ToList();
+            var entries = _tracker.Active;
+            AlarmList.ItemsSource = entries.Select(ToRow).ToList();
+
+            // One resolved row can use its own Dismiss button. Two or more get a "Dismiss all" shortcut.
+            DismissAllButton.Visibility = entries.Count(a => a.IsCleared) >= 2
+                ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private static AlarmRow ToRow(AlarmEntry a)
@@ -43,11 +48,11 @@ namespace HydroFlow.UI
 
             if (a.IsCleared)
                 return new AlarmRow(a.DeviceId,
-                    $"{time}  {a.Message}  (back to normal)", Green, White);
+                    $"{time}  {a.Message}  (back to normal)", Green, White, "Dismiss");
 
             return a.Status == DeviceStatus.Alarm
-                ? new AlarmRow(a.DeviceId, $"{time}  {a.Message}", Red, White)
-                : new AlarmRow(a.DeviceId, $"{time}  {a.Message}", Yellow, Black);
+                ? new AlarmRow(a.DeviceId, $"{time}  {a.Message}", Red, White, "Acknowledge")
+                : new AlarmRow(a.DeviceId, $"{time}  {a.Message}", Yellow, Black, "Acknowledge");
         }
 
         private void Acknowledge_Click(object sender, RoutedEventArgs e)
@@ -56,6 +61,14 @@ namespace HydroFlow.UI
                 _tracker?.Acknowledge(id);
         }
 
+        private void DismissAll_Click(object sender, RoutedEventArgs e)
+        {
+            if (_tracker == null) return;
+
+            // Active returns a copy, so removing entries while looping is safe.
+            foreach (var entry in _tracker.Active.Where(a => a.IsCleared))
+                _tracker.Acknowledge(entry.DeviceId);
+        }
         private static Brush Frozen(byte r, byte g, byte b)
         {
             var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
