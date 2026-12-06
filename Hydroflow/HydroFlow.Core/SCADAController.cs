@@ -18,6 +18,8 @@ namespace HydroFlow.Controller
     {
         private readonly Dictionary<string, TelemetryPacket> packets = new();
         private readonly Dictionary<string, DeviceStatus> previousStatuses = new();
+
+        private readonly Dictionary<string, string> previousMessages = new();
         private readonly IMessageBus bus;
 
         // Used for automatic water refill.
@@ -56,13 +58,24 @@ namespace HydroFlow.Controller
                 ? previous
                 : DeviceStatus.Normal;
 
+            // Generate the current alarm message.
+            string message = CreateAlarmMessage(packet, newStatus);
+
+            // Retrieve the previous alarm message.
+            string oldMessage = previousMessages.TryGetValue(
+                packet.DeviceId, out string? previousMessage)
+                ? previousMessage
+                : "";
+
+            // Save the current status and message.
             previousStatuses[packet.DeviceId] = newStatus;
+            previousMessages[packet.DeviceId] = message;
 
-            // Publish only when the status changes.
-            if (oldStatus != newStatus)
+            // Publish when the status or alarm direction changes.
+            if (oldStatus != newStatus ||
+                (newStatus != DeviceStatus.Normal &&
+                 oldMessage != message))
             {
-                string message = CreateAlarmMessage(packet, newStatus);
-
                 TelemetryPacket alarmPacket = new TelemetryPacket(
                     packet.DeviceId,
                     "Alarm",
@@ -75,33 +88,12 @@ namespace HydroFlow.Controller
 
                 bus.Publish(alarmPacket);
             }
-                // Automatically control the water valve.
-                if (packet.DeviceId == "WL-01")
-                {
-                    ControlWaterRefill(newStatus);
-                }
+
+            // Automatically control the water valve.
+
         }
 
-        private void ControlWaterRefill(DeviceStatus status)
-        {
-            // Automatic refill requires a valve and command invoker.
-            if (invoker == null || waterValve == null)
-                return;
-
-            // Open the valve when the water level is too low.
-            if (status == DeviceStatus.Alarm && !waterValve.IsOn)
-            {
-                invoker.Run(new ActuatorCommand(
-                    waterValve, true, 1));
-            }
-
-            // Close the valve when the water level returns to normal.
-            else if (status == DeviceStatus.Normal && waterValve.IsOn)
-            {
-                invoker.Run(new ActuatorCommand(
-                    waterValve, false, 0));
-            }
-        }
+        
 
         private DeviceStatus CheckStatus(TelemetryPacket packet)
         {
