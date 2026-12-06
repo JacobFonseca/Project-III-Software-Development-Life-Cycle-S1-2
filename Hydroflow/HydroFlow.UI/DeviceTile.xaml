@@ -17,17 +17,17 @@
         <local:ThresholdTooltipConverter x:Key="ThresholdTooltip" />
     </UserControl.Resources>
     <Border CornerRadius="8" Padding="14" BorderThickness="1" ToolTipService.ShowDuration="15000">
-                            <Border.ToolTip>
-                                <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                    <StackPanel MaxWidth="340">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding DeviceId, Converter={StaticResource ThresholdTooltip}}"
-                                                   TextWrapping="Wrap" Margin="0,5,0,0" />
-                                        <TextBlock Text="{Binding LastUpdatedLocal, StringFormat=Updated {0:h:mm:ss tt}, TargetNullValue=Waiting for reading}"
-                                                   Margin="0,5,0,0" />
-                                    </StackPanel>
-                                </ToolTip>
-                            </Border.ToolTip>
+        <Border.ToolTip>
+            <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                <StackPanel MaxWidth="340">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding DeviceId, Converter={StaticResource ThresholdTooltip}}"
+                               TextWrapping="Wrap" Margin="0,5,0,0" />
+                    <TextBlock Text="{Binding LastUpdatedLocal, StringFormat=Updated {0:h:mm:ss tt}, TargetNullValue=Waiting for reading}"
+                               Margin="0,5,0,0" />
+                </StackPanel>
+            </ToolTip>
+        </Border.ToolTip>
 
         <Border.Style>
             <Style TargetType="Border">
