@@ -10,6 +10,10 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:HydroFlow.UI">
+    <UserControl.Resources>
+        <!-- HF-110: use the same threshold descriptions as the controller. -->
+        <local:ThresholdTooltipConverter x:Key="ThresholdTooltip" />
+    </UserControl.Resources>
     <Border Style="{StaticResource PanelCard}" Padding="0" Margin="0,0,0,8">
         <StackPanel>
             <Border Background="{StaticResource RaisedBrush}" CornerRadius="8,8,0,0" Padding="12,7">
@@ -23,7 +27,19 @@
             <ItemsControl ItemsSource="{Binding Rows, ElementName=Root}" Margin="12,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border BorderThickness="0,0,0,1" Padding="6,6" CornerRadius="4">
+                        <Border BorderThickness="0,0,0,1" Padding="6,6" CornerRadius="4" ToolTipService.ShowDuration="15000">
+                            <Border.ToolTip>
+                                <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <StackPanel MaxWidth="340">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding DeviceId, Converter={StaticResource ThresholdTooltip}}"
+                                                   TextWrapping="Wrap" Margin="0,5,0,0" />
+                                        <TextBlock Text="{Binding LastUpdatedLocal, StringFormat=Updated {0:h:mm:ss tt}, TargetNullValue=Waiting for reading}"
+                                                   Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </ToolTip>
+                            </Border.ToolTip>
+
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="BorderBrush" Value="#38454D" />
@@ -47,9 +63,8 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12"
-                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                                    <TextBlock Text="{Binding DeviceId}" Foreground="{StaticResource MutedBrush}" FontSize="10"
-                                               ToolTip="{Binding LastUpdatedLocal, StringFormat=Updated {0:h:mm:ss tt}, TargetNullValue=Waiting for reading}" />
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding DeviceId}" Foreground="{StaticResource MutedBrush}" FontSize="10" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="17" FontWeight="SemiBold">
                                     <Run Text="{Binding Value, Mode=OneWay, StringFormat={}{0:0.##}, TargetNullValue=Waiting}" />

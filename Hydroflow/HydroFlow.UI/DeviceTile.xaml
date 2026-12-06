@@ -12,7 +12,23 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:HydroFlow.UI"
              Width="190" Margin="0,0,8,8">
-    <Border CornerRadius="8" Padding="14" BorderThickness="1">
+    <UserControl.Resources>
+        <!-- HF-110: use the same threshold descriptions as the controller. -->
+        <local:ThresholdTooltipConverter x:Key="ThresholdTooltip" />
+    </UserControl.Resources>
+    <Border CornerRadius="8" Padding="14" BorderThickness="1" ToolTipService.ShowDuration="15000">
+                            <Border.ToolTip>
+                                <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <StackPanel MaxWidth="340">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding DeviceId, Converter={StaticResource ThresholdTooltip}}"
+                                                   TextWrapping="Wrap" Margin="0,5,0,0" />
+                                        <TextBlock Text="{Binding LastUpdatedLocal, StringFormat=Updated {0:h:mm:ss tt}, TargetNullValue=Waiting for reading}"
+                                                   Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </ToolTip>
+                            </Border.ToolTip>
+
         <Border.Style>
             <Style TargetType="Border">
                 <Setter Property="Background" Value="{StaticResource PanelBrush}" />
@@ -49,7 +65,7 @@
                     </Style>
                 </StackPanel.Style>
                 <local:SensorSparkline Points="{Binding TrendPoints}" Height="44" Margin="0,6,0,4"
-                                       ToolTip="{Binding TrendSummary}" AutomationProperties.Name="{Binding TrendSummary}" />
+                                       AutomationProperties.Name="{Binding TrendSummary}" />
                 <TextBlock Text="{Binding TrendSummary}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,6" />
             </StackPanel>
             <!-- Status is also written out, so the tile doesn't rely on colour alone. -->
