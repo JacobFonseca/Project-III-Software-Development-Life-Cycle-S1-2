@@ -22,6 +22,9 @@ public class DashboardRow : INotifyPropertyChanged
     private DateTime? _lastUpdated;
     private DeviceStatus _alertStatus = DeviceStatus.Normal;
 
+    // HF-106: actual actuator operating state.
+    private bool? _isOn;
+
     /*
      * Purpose: Create a row for a device that has not reported yet.
      */
@@ -46,17 +49,65 @@ public class DashboardRow : INotifyPropertyChanged
     public string Name { get; }
     public string Module { get; }
 
+    // HF-106: plain-language actuator status.
+    public bool? IsOn
+    {
+        get => _isOn;
+        private set
+        {
+            if (Set(ref _isOn, value, nameof(IsOn)))
+                OnPropertyChanged(nameof(DisplayValue));
+        }
+    }
+
+    public string DisplayValue
+    {
+        get
+        {
+            if (DeviceId == "VLV-01" && IsOn.HasValue)
+                return IsOn.Value ? "Open" : "Closed";
+
+            if (!Value.HasValue)
+                return "Waiting";
+
+            string reading = $"{Value.Value:0.##} {Unit}".Trim();
+
+            if (IsOn.HasValue &&
+                (DeviceId == "FAN-01" ||
+                 DeviceId == "PHP-01" ||
+                 DeviceId == "NUT-01"))
+            {
+                return $"{(IsOn.Value ? "ON" : "OFF")} - {reading}";
+            }
+
+            return reading;
+        }
+    }
+
+    internal void UpdateActuatorState(bool isOn)
+    {
+        IsOn = isOn;
+    }
+
     // Null until the first reading arrives.
     public double? Value
     {
         get => _value;
-        private set => Set(ref _value, value, nameof(Value));
+        private set
+        {
+            if (Set(ref _value, value, nameof(Value)))
+                OnPropertyChanged(nameof(DisplayValue));
+        }
     }
 
     public string Unit
     {
         get => _unit;
-        private set => Set(ref _unit, value, nameof(Unit));
+        private set
+        {
+            if (Set(ref _unit, value, nameof(Unit)))
+                OnPropertyChanged(nameof(DisplayValue));
+        }
     }
 
     // Status carried by the latest reading packet.

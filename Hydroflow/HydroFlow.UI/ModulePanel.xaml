@@ -2,124 +2,306 @@
     File: ModulePanel.xaml
     Author: Jacob Fonseca
     Project: HydroFlow SCADA
-    Task: HF-85
+    Task: HF-85, HF-106
 
-    Compact readings for one module, with live trends available when needed.
+    Compact readings for one module, with live trends
+    and plain-language actuator statuses.
 -->
-<UserControl x:Class="HydroFlow.UI.ModulePanel" x:Name="Root"
+<UserControl x:Class="HydroFlow.UI.ModulePanel"
+             x:Name="Root"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:HydroFlow.UI">
+
     <UserControl.Resources>
-        <!-- HF-110: use the same threshold descriptions as the controller. -->
+        <!-- HF-110: Use the same threshold descriptions as the controller. -->
         <local:ThresholdTooltipConverter x:Key="ThresholdTooltip" />
     </UserControl.Resources>
-    <Border Style="{StaticResource PanelCard}" Padding="0" Margin="0,0,0,8">
+
+    <Border Style="{StaticResource PanelCard}"
+            Padding="0"
+            Margin="0,0,0,8">
+
         <StackPanel>
-            <Border Background="{StaticResource RaisedBrush}" CornerRadius="8,8,0,0" Padding="12,7">
+
+            <!-- Module heading -->
+            <Border Background="{StaticResource RaisedBrush}"
+                    CornerRadius="8,8,0,0"
+                    Padding="12,7">
+
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding Symbol, ElementName=Root}" Foreground="{StaticResource AccentBrush}"
-                               FontFamily="Segoe UI Symbol" FontSize="18" Margin="0,0,8,0" />
-                    <TextBlock Text="{Binding Title, ElementName=Root}" Foreground="{StaticResource AccentBrush}"
-                               FontWeight="SemiBold" FontSize="17" />
+
+                    <TextBlock Text="{Binding Symbol, ElementName=Root}"
+                               Foreground="{StaticResource AccentBrush}"
+                               FontFamily="Segoe UI Symbol"
+                               FontSize="18"
+                               Margin="0,0,8,0" />
+
+                    <TextBlock Text="{Binding Title, ElementName=Root}"
+                               Foreground="{StaticResource AccentBrush}"
+                               FontWeight="SemiBold"
+                               FontSize="17" />
+
                 </StackPanel>
+
             </Border>
-            <ItemsControl ItemsSource="{Binding Rows, ElementName=Root}" Margin="12,0">
+
+            <!-- Device readings -->
+            <ItemsControl ItemsSource="{Binding Rows, ElementName=Root}"
+                          Margin="12,0">
+
                 <ItemsControl.ItemTemplate>
+
                     <DataTemplate>
-                        <Border BorderThickness="0,0,0,1" Padding="6,6" CornerRadius="4" ToolTipService.ShowDuration="15000">
+
+                        <Border BorderThickness="0,0,0,1"
+                                Padding="6,6"
+                                CornerRadius="4"
+                                ToolTipService.ShowDuration="15000">
+
                             <Border.ToolTip>
+
                                 <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+
                                     <StackPanel MaxWidth="340">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontWeight="SemiBold" />
+
                                         <TextBlock Text="{Binding DeviceId, Converter={StaticResource ThresholdTooltip}}"
-                                                   TextWrapping="Wrap" Margin="0,5,0,0" />
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,5,0,0" />
+
                                         <TextBlock Text="{Binding LastUpdatedLocal, StringFormat=Updated {0:h:mm:ss tt}, TargetNullValue=Waiting for reading}"
                                                    Margin="0,5,0,0" />
+
                                     </StackPanel>
+
                                 </ToolTip>
+
                             </Border.ToolTip>
 
+                            <!-- Alarm and warning colours -->
                             <Border.Style>
+
                                 <Style TargetType="Border">
-                                    <Setter Property="BorderBrush" Value="#38454D" />
-                                    <Setter Property="Background" Value="Transparent" />
+
+                                    <Setter Property="BorderBrush"
+                                            Value="#38454D" />
+
+                                    <Setter Property="Background"
+                                            Value="Transparent" />
+
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding AlertStatus}" Value="Warning">
-                                            <Setter Property="Background" Value="{StaticResource WarningPanelBrush}" />
+
+                                        <DataTrigger Binding="{Binding AlertStatus}"
+                                                     Value="Warning">
+
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource WarningPanelBrush}" />
+
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding AlertStatus}" Value="Alarm">
-                                            <Setter Property="Background" Value="{StaticResource AlarmPanelBrush}" />
-                                            <Setter Property="BorderBrush" Value="{StaticResource AlarmBrush}" />
+
+                                        <DataTrigger Binding="{Binding AlertStatus}"
+                                                     Value="Alarm">
+
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource AlarmPanelBrush}" />
+
+                                            <Setter Property="BorderBrush"
+                                                    Value="{StaticResource AlarmBrush}" />
+
                                         </DataTrigger>
+
                                     </Style.Triggers>
+
                                 </Style>
+
                             </Border.Style>
+
                             <Grid>
+
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" MinWidth="70" />
+
+                                    <ColumnDefinition Width="*"
+                                                      MinWidth="70" />
+
                                     <ColumnDefinition Width="Auto" />
+
                                     <ColumnDefinition Width="Auto" />
+
                                 </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12"
+
+                                <!-- Device name and ID -->
+                                <StackPanel VerticalAlignment="Center"
+                                            Margin="0,0,8,0">
+
+                                    <TextBlock Text="{Binding Name}"
+                                               FontWeight="SemiBold"
+                                               FontSize="12"
                                                TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding DeviceId}" Foreground="{StaticResource MutedBrush}" FontSize="10" />
+
+                                    <TextBlock Text="{Binding DeviceId}"
+                                               Foreground="{StaticResource MutedBrush}"
+                                               FontSize="10" />
+
                                 </StackPanel>
-                                <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="17" FontWeight="SemiBold">
-                                    <Run Text="{Binding Value, Mode=OneWay, StringFormat={}{0:0.##}, TargetNullValue=Waiting}" />
-                                    <Run Text="{Binding Unit, Mode=OneWay}" FontSize="12" />
-                                </TextBlock>
-                                <Border Grid.Column="2" CornerRadius="4" Padding="7,4" VerticalAlignment="Center">
+
+                                <!-- HF-106: Plain-language device readings -->
+                                <TextBlock Grid.Column="1"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,10,0"
+                                           FontSize="15"
+                                           FontWeight="SemiBold"
+                                           Text="{Binding DisplayValue, Mode=OneWay}"
+                                           TextWrapping="Wrap" />
+
+                                <!-- Device alert status -->
+                                <Border Grid.Column="2"
+                                        CornerRadius="4"
+                                        Padding="7,4"
+                                        VerticalAlignment="Center">
+
                                     <Border.Style>
+
                                         <Style TargetType="Border">
-                                            <Setter Property="Background" Value="{StaticResource NormalPanelBrush}" />
+
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource NormalPanelBrush}" />
+
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding AlertStatus}" Value="Warning">
-                                                    <Setter Property="Background" Value="{StaticResource WarningPanelBrush}" />
+
+                                                <DataTrigger Binding="{Binding AlertStatus}"
+                                                             Value="Warning">
+
+                                                    <Setter Property="Background"
+                                                            Value="{StaticResource WarningPanelBrush}" />
+
                                                 </DataTrigger>
-                                                <DataTrigger Binding="{Binding AlertStatus}" Value="Alarm">
-                                                    <Setter Property="Background" Value="{StaticResource AlarmPanelBrush}" />
+
+                                                <DataTrigger Binding="{Binding AlertStatus}"
+                                                             Value="Alarm">
+
+                                                    <Setter Property="Background"
+                                                            Value="{StaticResource AlarmPanelBrush}" />
+
                                                 </DataTrigger>
+
                                             </Style.Triggers>
+
                                         </Style>
+
                                     </Border.Style>
-                                    <TextBlock Text="{Binding AlertStatus}" FontSize="11" FontWeight="SemiBold">
+
+                                    <TextBlock Text="{Binding AlertStatus}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold">
+
                                         <TextBlock.Style>
+
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+
+                                                <Setter Property="Foreground"
+                                                        Value="{StaticResource AccentBrush}" />
+
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding AlertStatus}" Value="Warning">
-                                                        <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+
+                                                    <DataTrigger Binding="{Binding AlertStatus}"
+                                                                 Value="Warning">
+
+                                                        <Setter Property="Foreground"
+                                                                Value="{StaticResource WarningBrush}" />
+
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding AlertStatus}" Value="Alarm">
-                                                        <Setter Property="Foreground" Value="{StaticResource AlarmBrush}" />
+
+                                                    <DataTrigger Binding="{Binding AlertStatus}"
+                                                                 Value="Alarm">
+
+                                                        <Setter Property="Foreground"
+                                                                Value="{StaticResource AlarmBrush}" />
+
                                                     </DataTrigger>
+
                                                 </Style.Triggers>
+
                                             </Style>
+
                                         </TextBlock.Style>
+
                                     </TextBlock>
+
                                 </Border>
+
                             </Grid>
+
                         </Border>
+
                     </DataTemplate>
+
                 </ItemsControl.ItemTemplate>
+
             </ItemsControl>
-            <Expander Header="Live trends" Margin="12,4,12,6" Foreground="{StaticResource MutedBrush}" FontSize="11">
+
+            <!-- Live sensor trends -->
+            <Expander Header="Live trends"
+                      Margin="12,4,12,6"
+                      Foreground="{StaticResource MutedBrush}"
+                      FontSize="11">
+
                 <ItemsControl ItemsSource="{Binding Rows, ElementName=Root}">
+
                     <ItemsControl.ItemTemplate>
+
                         <DataTemplate>
+
                             <StackPanel Margin="0,8,0,0">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                <local:SensorSparkline Points="{Binding TrendPoints}" Height="45" Margin="0,4"
+
+                                <!-- HF-106: Hide devices without trend readings. -->
+                                <StackPanel.Style>
+
+                                    <Style TargetType="StackPanel">
+
+                                        <Style.Triggers>
+
+                                            <DataTrigger Binding="{Binding TrendPoints.Count}"
+                                                         Value="0">
+
+                                                <Setter Property="Visibility"
+                                                        Value="Collapsed" />
+
+                                            </DataTrigger>
+
+                                        </Style.Triggers>
+
+                                    </Style>
+
+                                </StackPanel.Style>
+
+                                <TextBlock Text="{Binding Name}"
+                                           FontWeight="SemiBold" />
+
+                                <local:SensorSparkline Points="{Binding TrendPoints}"
+                                                       Height="45"
+                                                       Margin="0,4"
                                                        AutomationProperties.Name="{Binding TrendSummary}" />
-                                <TextBlock Text="{Binding TrendSummary}" TextWrapping="Wrap" FontSize="10"
+
+                                <TextBlock Text="{Binding TrendSummary}"
+                                           TextWrapping="Wrap"
+                                           FontSize="10"
                                            Foreground="{StaticResource MutedBrush}" />
+
                             </StackPanel>
+
                         </DataTemplate>
+
                     </ItemsControl.ItemTemplate>
+
                 </ItemsControl>
+
             </Expander>
+
         </StackPanel>
+
     </Border>
+
 </UserControl>
