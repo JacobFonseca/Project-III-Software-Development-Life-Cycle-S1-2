@@ -45,6 +45,8 @@ public partial class ControlPanel : UserControl
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
+            LedSettingsButton.Content = "Device settings";
+
             PanelTitle.Text = value
                 ? "Actuator controls"
                 : "Device controls";
@@ -54,7 +56,7 @@ public partial class ControlPanel : UserControl
             PanelRoot.Margin =
                 new Thickness(value ? 10 : 15);
 
-            // HF-109: additional room for larger switches.
+            // HF-109: Larger controls and improved spacing.
             ActuatorGrid.RowHeight = value ? 46 : 60;
             ActuatorGrid.ColumnHeaderHeight = value ? 32 : 38;
 
@@ -89,7 +91,12 @@ public partial class ControlPanel : UserControl
             .OfType<LEDLightController>()
             .SingleOrDefault();
 
+        // HF-10: Retrieve the pH dosing pump.
+        _phPump = simulation.Actuators
+            .SingleOrDefault(a => a.DeviceId == "PHP-01");
+
         UpdateLedColor();
+        UpdatePhDosing();
 
         ActuatorGrid.ItemsSource = simulation.Actuators;
 
@@ -131,7 +138,31 @@ public partial class ControlPanel : UserControl
             : $"Simulated feedback: {_light.GetPacket().Value:0.##}%";
     }
 
-    // HF-109: clear visual feedback for successful actions.
+    // HF-10: Display requested dosing and simulated feedback.
+    private void UpdatePhDosing()
+    {
+        if (_phPump is null)
+        {
+            PhSettingText.Text = "pH pump unavailable";
+            PhFeedbackText.Text = "Feedback unavailable";
+            return;
+        }
+
+        string direction = _phPump.Setting > 0
+            ? "Base"
+            : _phPump.Setting < 0
+                ? "Acid"
+                : "None";
+
+        PhSettingText.Text =
+            $"Requested setting: {_phPump.Setting:0.##} mL/min | " +
+            $"{direction} | {(_phPump.IsOn ? "ON" : "OFF")}";
+
+        PhFeedbackText.Text =
+            $"Simulated feedback: {_phPump.GetPacket().Value:0.##} mL/min";
+    }
+
+    // HF-109: Successful action feedback.
     private void ShowSuccess(string message)
     {
         CommandMessage.Text = message;
@@ -140,7 +171,7 @@ public partial class ControlPanel : UserControl
             (Brush)FindResource("AccentBrush");
     }
 
-    // HF-109: clear visual feedback for invalid actions.
+    // HF-109: Invalid action feedback.
     private void ShowError(string message)
     {
         CommandMessage.Text = message;
@@ -149,7 +180,36 @@ public partial class ControlPanel : UserControl
             (Brush)FindResource("AlarmBrush");
     }
 
-    // HF-109: validate LED intensity consistently.
+    // HF-10: Validate the pH dosing rate and direction.
+    private bool TryGetPhSetting(out double setting)
+    {
+        setting = 0;
+
+        if (!double.TryParse(
+                PhDosingInput.Text,
+                NumberStyles.Float,
+                CultureInfo.CurrentCulture,
+                out double rate)
+            || !double.IsFinite(rate)
+            || rate <= 0)
+        {
+            ShowError(
+                "Enter a valid positive pH dosing rate.");
+
+            PhDosingInput.Focus();
+
+            return false;
+        }
+
+        // Positive = base; negative = acid.
+        setting = PhDosingDirection.SelectedIndex == 1
+            ? -rate
+            : rate;
+
+        return true;
+    }
+
+    // HF-109: Reusable LED intensity validation.
     private bool TryReadLedIntensity(out double setting)
     {
         if (!double.TryParse(
@@ -157,7 +217,7 @@ public partial class ControlPanel : UserControl
                 NumberStyles.Float,
                 CultureInfo.CurrentCulture,
                 out setting)
-           || !ActuatorFeedback.IsValidIntensity(setting))
+            || !ActuatorFeedback.IsValidIntensity(setting))
         {
             ShowError(
                 "Enter an LED intensity from 0 to 100 percent.");
@@ -170,13 +230,54 @@ public partial class ControlPanel : UserControl
         return true;
     }
 
-    // HF-109: readable actuator feedback.
+    // HF-109: Plain-language actuator feedback.
     private static string GetPowerFeedback(Actuator actuator)
     {
         return ActuatorFeedback.GetPowerFeedback(
             actuator.DeviceId,
             actuator.Name,
             actuator.IsOn);
+    }
+
+    // HF-10: Apply manual pH dosing settings.
+    private void ApplyPhDosing_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (_controlService is null || _phPump is null)
+        {
+            ShowError("pH dosing pump is unavailable.");
+            return;
+        }
+
+        if (!TryGetPhSetting(out double setting))
+            return;
+
+        try
+        {
+            _controlService.Set(
+                _phPump.DeviceId,
+                _phPump.IsOn,
+                setting);
+
+            string direction = _phPump.Setting > 0
+                ? "Base"
+                : _phPump.Setting < 0
+                    ? "Acid"
+                    : "None";
+
+            ShowSuccess(
+                $"pH dosing set to {Math.Abs(_phPump.Setting):0.##} mL/min " +
+                $"({direction}). Pump is " +
+                $"{(_phPump.IsOn ? "ON" : "OFF")}.");
+
+            ActuatorGrid.Items.Refresh();
+            UpdatePhDosing();
+        }
+        catch (ArgumentException ex)
+        {
+            ShowError(ex.Message);
+        }
     }
 
     private void ApplyIntensity_Click(
@@ -200,9 +301,9 @@ public partial class ControlPanel : UserControl
                 setting);
 
             ShowSuccess(
-     ActuatorFeedback.GetIntensityFeedback(
-         _light.Setting,
-         _light.IsOn));
+                ActuatorFeedback.GetIntensityFeedback(
+                    _light.Setting,
+                    _light.IsOn));
 
             ActuatorGrid.Items.Refresh();
             UpdateLedColor();
@@ -234,8 +335,8 @@ public partial class ControlPanel : UserControl
                 color);
 
             ShowSuccess(
-    ActuatorFeedback.GetColorFeedback(
-        _light.Color.ToString()));
+                ActuatorFeedback.GetColorFeedback(
+                    _light.Color.ToString()));
 
             UpdateLedColor();
         }
@@ -249,7 +350,7 @@ public partial class ControlPanel : UserControl
         object sender,
         RoutedEventArgs e)
     {
-        // Always use the actual actuator operating state.
+        // Always use the actual actuator state.
         if (sender is Button
             {
                 DataContext: Actuator actuator
@@ -275,7 +376,20 @@ public partial class ControlPanel : UserControl
 
         try
         {
+            // HF-10: pH pump uses its own dosing settings.
             if (on && actuator.DeviceId == "PHP-01")
+            {
+                if (!TryGetPhSetting(out double phSetting))
+                    return;
+
+                _controlService.Set(
+                    actuator.DeviceId,
+                    true,
+                    phSetting);
+            }
+
+            // LED uses its own intensity settings.
+            else if (on && actuator is LEDLightController)
             {
                 if (!TryReadLedIntensity(out double setting))
                     return;
@@ -285,6 +399,8 @@ public partial class ControlPanel : UserControl
                     true,
                     setting);
             }
+
+            // All other actuator commands.
             else
             {
                 _controlService.Set(
@@ -295,8 +411,8 @@ public partial class ControlPanel : UserControl
             ActuatorGrid.Items.Refresh();
 
             UpdateLedColor();
+            UpdatePhDosing();
 
-            // Display friendly feedback using the actual state.
             ShowSuccess(GetPowerFeedback(actuator));
         }
         catch (ArgumentException ex)
