@@ -268,6 +268,8 @@ namespace HydroFlow.UI
             if (_alarmTracker is not null)
                 _alarmTracker.Changed -= UpdateAcknowledgementCount;
         }
+
+            
     }
 }
 
