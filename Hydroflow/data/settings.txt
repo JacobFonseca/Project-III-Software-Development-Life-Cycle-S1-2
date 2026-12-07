@@ -1,1 +1,2 @@
 1
+NutrientCooldownSeconds=30
