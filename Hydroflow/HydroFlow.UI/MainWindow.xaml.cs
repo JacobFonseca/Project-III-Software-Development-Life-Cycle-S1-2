@@ -90,10 +90,10 @@ namespace HydroFlow.UI
             // All registered devices are listed right away, then fill in as readings arrive.
             _dashboard.AddDevices(simulation.Sensors.Cast<Device>().Concat(simulation.Actuators));
             _sensorIds.UnionWith(simulation.Sensors.Select(sensor => sensor.DeviceId));
-            ClimatePanel.Rows = SensorRows(DeviceModules.Climate);
-            WaterPanel.Rows = SensorRows(DeviceModules.Water);
-            NutrientsPanel.Rows = SensorRows(DeviceModules.Nutrients);
-            LightingPanel.Rows = SensorRows(DeviceModules.Lighting);
+            ClimatePanel.Rows = ModuleRows(DeviceModules.Climate);
+            WaterPanel.Rows = ModuleRows(DeviceModules.Water);
+            NutrientsPanel.Rows = ModuleRows(DeviceModules.Nutrients);
+            LightingPanel.Rows = ModuleRows(DeviceModules.Lighting);
             DeviceCountText.Text = $"{_dashboard.Rows.Count} devices";
 
             ShowReadingsFrom(simulation.Bus);
@@ -191,9 +191,9 @@ namespace HydroFlow.UI
                 $"{count} event{(count == 1 ? "" : "s")} awaiting acknowledgement";
         }
 
-        private IEnumerable<DashboardRow> SensorRows(string module) =>
-            _dashboard.Rows.Where(row => row.Module == module && _sensorIds.Contains(row.DeviceId)).ToArray();
-
+        // HF-106: Display both sensors and actuators in each module.
+        private IEnumerable<DashboardRow> ModuleRows(string module) =>
+            _dashboard.Rows.Where(row => row.Module == module).ToArray();
         private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             // ComboBox selection events also bubble through the tab control.
@@ -268,6 +268,8 @@ namespace HydroFlow.UI
             if (_alarmTracker is not null)
                 _alarmTracker.Changed -= UpdateAcknowledgementCount;
         }
+
+            
     }
 }
 

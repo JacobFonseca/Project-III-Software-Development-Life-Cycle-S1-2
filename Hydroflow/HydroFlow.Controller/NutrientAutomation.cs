@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using HydroFlow.Core;
 
 namespace HydroFlow.Controller
@@ -11,25 +12,26 @@ namespace HydroFlow.Controller
         private readonly CommandInvoker _invoker;
         private readonly Actuator _pump;
         private readonly double _onSetting;
-
         private readonly Func<DateTime> _clock;
+
+        private readonly TimeSpan _cooldown;
+        private readonly TimeSpan _maxDoseDuration =
+            TimeSpan.FromSeconds(10);
 
         private bool _manualOverride;
         private bool _runningOwnCommand;
         private bool _doseCompleted;
 
         private DateTime? _doseStartTime;
-
-        // Maximum automatic dosing duration.
-        private readonly TimeSpan _maxDoseDuration =
-            TimeSpan.FromSeconds(10);
+        private DateTime? _lastDoseEndTime;
 
         public NutrientAutomation(
-      IMessageBus bus,
-      CommandInvoker invoker,
-      Actuator pump,
-      double onSetting = 50,
-      Func<DateTime>? clock = null)
+            IMessageBus bus,
+            CommandInvoker invoker,
+            Actuator pump,
+            double onSetting = 50,
+            Func<DateTime>? clock = null,
+            double cooldownSeconds = 30)
         {
             ArgumentNullException.ThrowIfNull(bus);
 
@@ -39,21 +41,35 @@ namespace HydroFlow.Controller
             _pump = pump ??
                 throw new ArgumentNullException(nameof(pump));
 
+            if (!double.IsFinite(cooldownSeconds) ||
+                cooldownSeconds <= 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(cooldownSeconds));
+            }
+
             _onSetting = onSetting;
 
             _clock = clock ?? (() => DateTime.UtcNow);
+
+            _cooldown = TimeSpan.FromSeconds(cooldownSeconds);
 
             bus.Subscribe(OnPacketReceived);
         }
 
         private void OnPacketReceived(TelemetryPacket packet)
         {
-            // Detect manual commands from the operator.
+            // Detect manual operator commands.
             if (packet.Type == "Command" &&
                 packet.DeviceId == _pump.DeviceId)
             {
                 if (!_runningOwnCommand)
                 {
+                    if (_doseStartTime.HasValue || !_pump.IsOn)
+                    {
+                        _lastDoseEndTime = _clock();
+                    }
+
                     _manualOverride = true;
                     _doseStartTime = null;
                 }
@@ -66,11 +82,15 @@ namespace HydroFlow.Controller
                 packet.DeviceId != NutrientId)
                 return;
 
-            // Reset automation when nutrient levels recover.
+            DateTime now = _clock();
+
+            // Stop automatic dosing when EC recovers.
             if (packet.Value >= LowThreshold)
             {
                 if (!_manualOverride && _pump.IsOn)
-                    RunCommand(false, 0);
+                {
+                    StopDose(now);
+                }
 
                 _manualOverride = false;
                 _doseCompleted = false;
@@ -79,30 +99,44 @@ namespace HydroFlow.Controller
                 return;
             }
 
-            // Respect the operator's manual commands.
+            // Respect manual operator commands.
             if (_manualOverride)
                 return;
 
-            // Stop dosing when the time limit is reached.
+            // Stop dosing after the maximum duration.
             if (_doseStartTime.HasValue &&
-                DateTime.UtcNow - _doseStartTime.Value
-                    >= _maxDoseDuration)
+                now - _doseStartTime.Value >= _maxDoseDuration)
             {
-                RunCommand(false, 0);
+                StopDose(now);
 
                 _doseCompleted = true;
-                _doseStartTime = null;
 
                 return;
             }
 
-            // Start dosing only once per low EC condition.
+            // HF-12: Prevent another automatic dose
+            // until the configured cooldown has elapsed.
+            if (_lastDoseEndTime.HasValue &&
+                now - _lastDoseEndTime.Value < _cooldown)
+            {
+                return;
+            }
+
+            // Preserve one dose per low EC condition.
             if (!_doseCompleted && !_pump.IsOn)
             {
-                _doseStartTime = DateTime.UtcNow;
+                _doseStartTime = now;
 
                 RunCommand(true, _onSetting);
             }
+        }
+
+        private void StopDose(DateTime now)
+        {
+            RunCommand(false, 0);
+
+            _lastDoseEndTime = now;
+            _doseStartTime = null;
         }
 
         private void RunCommand(bool on, double setting)

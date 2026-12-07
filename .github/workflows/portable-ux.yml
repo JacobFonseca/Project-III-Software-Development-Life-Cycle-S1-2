@@ -1,0 +1,63 @@
+# HF-85: package a Windows app for classroom UX testing.
+name: portable-ux-build
+on:
+  push:
+    branches: [feature/HF-85-portable-ux-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Publish Windows app with its runtime
+        run: dotnet publish Hydroflow/HydroFlow.UI/HydroFlow.UI.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false -o out/HydroFlow
+      - name: Include launch instructions and source version
+        shell: pwsh
+        run: |
+          Copy-Item docs/portable-ux-README.txt out/HydroFlow/README.txt
+          "Source commit: ${{ github.sha }}" | Set-Content out/HydroFlow/BUILD.txt
+          if (-not (Test-Path out/HydroFlow/HydroFlow.UI.exe)) { throw 'Missing executable.' }
+          if (-not (Test-Path out/HydroFlow/coreclr.dll)) { throw 'Missing bundled .NET runtime.' }
+          if (-not (Test-Path out/HydroFlow/data/ph.txt)) { throw 'Missing sample data.' }
+      - name: Launch a clean copy without Visual Studio
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $copy = Join-Path $env:RUNNER_TEMP 'HydroFlow-smoke'
+          New-Item $copy -ItemType Directory -Force | Out-Null
+          Copy-Item out/HydroFlow/* $copy -Recurse
+          $process = $null
+          try {
+            # Deliberately launch from a different working directory.
+            $process = Start-Process (Join-Path $copy 'HydroFlow.UI.exe') -WorkingDirectory $env:RUNNER_TEMP -PassThru
+            $deadline = (Get-Date).AddSeconds(30)
+            do {
+              Start-Sleep -Milliseconds 500
+              $process.Refresh()
+              if ($process.HasExited) { throw "App exited during startup: $($process.ExitCode)" }
+            } until ($process.MainWindowHandle -ne 0 -or (Get-Date) -gt $deadline)
+            if ($process.MainWindowHandle -eq 0) { throw 'No app window appeared.' }
+            Start-Sleep -Seconds 3
+            $database = Join-Path $copy 'hydroflow.db'
+            if (-not (Test-Path $database)) { throw 'The standalone app did not create its database.' }
+            if ((Get-Item $database).Length -eq 0) { throw 'The database is empty.' }
+            if (-not $process.CloseMainWindow()) { throw 'Could not close the app window.' }
+            if (-not $process.WaitForExit(10000)) { throw 'The app did not exit cleanly.' }
+            if ($process.ExitCode -ne 0) { throw "App exit code: $($process.ExitCode)" }
+            Write-Host 'Standalone EXE opened a window, created SQLite history and closed successfully.'
+          }
+          finally {
+            if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
+          if (Get-ChildItem out/HydroFlow -Recurse -Include *.db,*.db-wal,*.db-shm) { throw 'A test database entered the package.' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HydroFlow-Windows-x64
+          path: out/HydroFlow/*
+          retention-days: 30

@@ -15,6 +15,7 @@ public partial class ControlPanel : UserControl
 {
     private ActuatorControlService? _controlService;
     private LEDLightController? _light;
+    private Actuator? _phPump;
     private bool _isCompact;
 
     public event Action? AdvancedControlsRequested;
@@ -35,6 +36,8 @@ public partial class ControlPanel : UserControl
             ControlInstructions.Visibility = advanced;
             LedIntensityGroup.Visibility = advanced;
             LedColorGroup.Visibility = advanced;
+            PhDosingGroup.Visibility = advanced;
+
             RequestedSettingColumn.Visibility = advanced;
             UnitColumn.Visibility = advanced;
 
@@ -107,7 +110,9 @@ public partial class ControlPanel : UserControl
         }
 
         ActuatorGrid.Items.Refresh();
+
         UpdateLedColor();
+        UpdatePhDosing();
     }
 
     private void UpdateLedColor()
@@ -270,7 +275,7 @@ public partial class ControlPanel : UserControl
 
         try
         {
-            if (on && actuator is LEDLightController)
+            if (on && actuator.DeviceId == "PHP-01")
             {
                 if (!TryReadLedIntensity(out double setting))
                     return;
@@ -288,6 +293,7 @@ public partial class ControlPanel : UserControl
             }
 
             ActuatorGrid.Items.Refresh();
+
             UpdateLedColor();
 
             // Display friendly feedback using the actual state.

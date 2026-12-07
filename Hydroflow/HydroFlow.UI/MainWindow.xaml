@@ -70,10 +70,10 @@
             </StackPanel>
             <Button x:Name="DiagnosticsButton" Grid.Column="2" Content="Event history" VerticalAlignment="Center"
                     Click="DiagnosticsButton_Click" />
-        </Grid>
+                    </Grid>
 
         <!-- The existing alarm control stays reachable from every tab. -->
-        <ScrollViewer Grid.Row="1" MaxHeight="80" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
+        <ScrollViewer Grid.Row="1" MaxHeight="230" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
             <ContentControl x:Name="AlarmBannerSlot" />
         </ScrollViewer>
 
@@ -141,9 +141,11 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Device ID" Binding="{Binding DeviceId}" Width="*" />
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.5*" />
-                            <DataGridTextColumn Header="Value" Binding="{Binding Value, StringFormat={}{0:0.##}}" Width="*" />
-                            <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="*" />
-                            <DataGridTextColumn Header="Status" Binding="{Binding AlertStatus}" Width="*" />
+                                    <!-- HF-106: plain-language device readings. -->
+                                    <DataGridTextColumn Header="Reading / State"
+                    Binding="{Binding DisplayValue}"
+                    Width="2*" />
+                                    <DataGridTextColumn Header="Status" Binding="{Binding AlertStatus}" Width="*" />
                             <DataGridTextColumn Header="Last updated" Binding="{Binding LastUpdatedLocal, StringFormat={}{0:h:mm:ss tt}, TargetNullValue=Waiting}" Width="1.3*" />
                         </DataGrid.Columns>
                     </DataGrid>
