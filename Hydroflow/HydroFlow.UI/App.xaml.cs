@@ -67,8 +67,16 @@ private PhAutomation? _ph;
             var nutrientPump = simulation.Actuators.First(
                 a => a.DeviceId == "NUT-01");
 
+            // HF-12: Load the configured nutrient dosing cooldown.
+            double nutrientCooldownSeconds =
+                AppSettings.ReadNutrientCooldownSeconds(
+                    Path.Combine(dataFolder, "settings.txt"));
+
             _nutrient = new NutrientAutomation(
-                simulation.Bus, invoker, nutrientPump);
+                simulation.Bus,
+                invoker,
+                nutrientPump,
+                cooldownSeconds: nutrientCooldownSeconds);
 
             // HF-80: automatic pH dosing.
             var phPump = simulation.Actuators.First(
