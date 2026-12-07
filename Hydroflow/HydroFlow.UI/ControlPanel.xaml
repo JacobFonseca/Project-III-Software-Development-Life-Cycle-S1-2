@@ -43,8 +43,13 @@
                    Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
         </DockPanel>
 
-        <TextBlock x:Name="ControlInstructions" Text="Use a switch to turn a device on or off. LED intensity and colour are set below. Automatic fan and refill behaviour still apply."
-                   TextWrapping="Wrap" Margin="0,0,0,12" MaxWidth="800" HorizontalAlignment="Left" />
+      
+        <TextBlock x:Name="ControlInstructions"
+           Text="Use a switch to turn a device on or off. pH dosing, LED intensity and colour settings are available below. Automatic device behaviour still applies."
+           TextWrapping="Wrap"
+           Margin="0,0,0,12"
+           MaxWidth="800"
+           HorizontalAlignment="Left" />
 
         <DataGrid x:Name="ActuatorGrid" RowHeight="56"
                   AutoGenerateColumns="False"
@@ -86,6 +91,64 @@
                 </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
+
+        <!-- HF-10: Manual pH dosing settings -->
+        <GroupBox x:Name="PhDosingGroup"
+          Header="pH dosing settings"
+          Margin="0,12,0,0">
+
+            <StackPanel Margin="8">
+
+                <TextBlock x:Name="PhSettingText"
+                   Text="Requested setting: waiting"
+                   TextWrapping="Wrap" />
+
+                <TextBlock x:Name="PhFeedbackText"
+                   Text="Simulated feedback: waiting"
+                   Margin="0,4,0,8" />
+
+                <TextBlock Text="Dosing direction"
+                   Margin="0,0,0,4" />
+
+                <ComboBox x:Name="PhDosingDirection"
+                  SelectedIndex="0"
+                  Width="160"
+                  HorizontalAlignment="Left"
+                  AutomationProperties.Name="pH dosing direction">
+
+                    <ComboBoxItem Content="Base - Raise pH" />
+                    <ComboBoxItem Content="Acid - Lower pH" />
+
+                </ComboBox>
+
+                <TextBlock Text="Dosing rate"
+                   Margin="0,10,0,4" />
+
+                <StackPanel Orientation="Horizontal">
+
+                    <TextBox x:Name="PhDosingInput"
+                     Text="50"
+                     MinWidth="70"
+                     Padding="6,4"
+                     AutomationProperties.Name="pH dosing rate" />
+
+                    <TextBlock Text="mL/min"
+                       VerticalAlignment="Center"
+                       Margin="4,0,8,0" />
+
+                    <Button Content="Apply dosing settings"
+                    Padding="10,4"
+                    Click="ApplyPhDosing_Click" />
+
+                </StackPanel>
+
+                <TextBlock Text="Base dosing raises pH. Acid dosing lowers pH. Applying a setting keeps the current pump power state."
+                   TextWrapping="Wrap"
+                   Margin="0,8,0,0" />
+
+            </StackPanel>
+
+        </GroupBox>
 
         <!-- HF-7: requested intensity and simulated feedback are labelled separately. -->
         <GroupBox x:Name="LedIntensityGroup" Header="LED intensity" Margin="0,12,0,0">
