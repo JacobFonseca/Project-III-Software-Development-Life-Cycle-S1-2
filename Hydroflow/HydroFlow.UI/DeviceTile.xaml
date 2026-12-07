@@ -49,10 +49,11 @@
             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{Binding DeviceId}" Foreground="{StaticResource MutedBrush}" FontSize="11" />
             <!-- The latest reading stays on the tile when an Alarm packet changes the colour. -->
-            <TextBlock FontSize="24" Margin="0,8,0,4">
-                <Run Text="{Binding Value, Mode=OneWay, StringFormat={}{0:0.##}, TargetNullValue=Waiting}" />
-                <Run Text="{Binding Unit, Mode=OneWay}" />
-            </TextBlock>
+            <!-- HF-106: plain-language device readings. -->
+            <TextBlock Text="{Binding DisplayValue, Mode=OneWay}"
+           FontSize="20"
+           TextWrapping="Wrap"
+           Margin="0,8,0,4" />
             <!-- Sensor history uses real readings only; actuator tiles keep this area hidden. -->
             <StackPanel>
                 <StackPanel.Style>

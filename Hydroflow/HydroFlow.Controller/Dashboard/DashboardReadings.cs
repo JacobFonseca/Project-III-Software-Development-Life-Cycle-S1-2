@@ -19,6 +19,9 @@ public class DashboardReadings : INotifyPropertyChanged
 {
     private readonly ObservableCollection<DashboardRow> _rows = new();
     private readonly Dictionary<string, DashboardRow> _byId = new();
+
+    // HF-106: track actual actuator operating states.
+    private readonly Dictionary<string, Actuator> _actuators = new();
     private int _activeAlertCount;
 
     /*
@@ -54,7 +57,19 @@ public class DashboardReadings : INotifyPropertyChanged
                 _ => ""
             };
 
-            Insert(new DashboardRow(device.DeviceId, device.Name, DeviceModules.For(device), unit));
+            var row = new DashboardRow(
+    device.DeviceId,
+    device.Name,
+    DeviceModules.For(device),
+    unit);
+
+            if (device is Actuator actuatorDevice)
+            {
+                _actuators[device.DeviceId] = actuatorDevice;
+                row.UpdateActuatorState(actuatorDevice.IsOn);
+            }
+
+            Insert(row);
         }
     }
 
@@ -77,6 +92,14 @@ public class DashboardReadings : INotifyPropertyChanged
         }
 
         row.ApplyReading(packet);
+
+        // HF-106: use the actual actuator power state.
+        if (packet.Type == "Actuator" &&
+            _actuators.TryGetValue(packet.DeviceId, out var actuator))
+        {
+            row.UpdateActuatorState(actuator.IsOn);
+        }
+
         return true;
     }
 
