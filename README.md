@@ -33,8 +33,6 @@ dotnet build
 dotnet test
 dotnet run --project HydroFlow.UI
 ```
-Or open `Hydroflow/Hydroflow.sln` in Visual Studio, set `HydroFlow.UI` as the startup project and press F5.
-Data files are copied to the output folder automatically. Settings are in `data/settings.txt` (line 1: polling interval in seconds, 0.2 to 2; `NutrientCooldownSeconds`: pause between automatic nutrient doses).
 
 ## Tests
 About 433 MSTest tests (unit and integration) cover devices, the bus, the controller, the automations, the command pattern, the alarm tracker, SQLite logging and the dashboard view models. GitHub Actions runs them on every pull request.
