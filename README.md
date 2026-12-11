@@ -35,7 +35,7 @@ dotnet run --project HydroFlow.UI
 ```
 
 ## Tests
-About 433 MSTest tests (unit and integration) cover devices, the bus, the controller, the automations, the command pattern, the alarm tracker, SQLite logging and the dashboard view models. GitHub Actions runs them on every pull request.
+About 505 MSTest tests (unit and integration) cover devices, the bus, the controller, the automations, the command pattern, the alarm tracker, SQLite logging and the dashboard view models. GitHub Actions runs them on every pull request.
 
 ## Demo controls
 For demos, press **Ctrl+Shift+H** to open the host controls window and push a sensor to an out-of-range value (pH too high, humidity too high, water level low), then return to live data.
